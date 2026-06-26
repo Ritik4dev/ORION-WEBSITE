@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html class="scroll-smooth" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Bridge Monitoring System — Team Chandrashekhar | AI Bridge Inspection Robot</title>
+    <meta name="description"
+        content="Sharingan AI-powered autonomous robot inspecting bridges for structural damage using YOLOv8m-seg. Built by Team Chandrashekhar, CM Shri School. MIT Open Source." />
+    <meta property="og:title" content="Bridge Monitoring System — Team Chandrashekhar" />
+    <meta property="og:description"
+        content="Sharingan AI crack segmentation · Reverse thrust adhesion · ₹15,000 build · MIT open source" />
+
+    <!-- Tailwind CSS (configured as per design system) -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <!-- Material Symbols Outlined (icons) -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1"
+        rel="stylesheet" />
+
+    <!-- Three.js for 3D robot underlay -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <!-- Google Model Viewer for AR View -->
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+        rel="stylesheet" />
+
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "var(--background)",
+                        "surface": "var(--surface)",
+                        "surface-container-low": "var(--surface-container-low)",
+                        "surface-container-high": "var(--surface-container-high)",
+                        "on-surface": "var(--on-surface)",
+                        "on-surface-variant": "var(--on-surface-var)",
+                        "inverse-surface": "var(--inverse-surface)",
+                        "primary": "var(--primary)",
+                        "primary-container": "var(--primary-container)",
+                        "primary-fixed": "var(--primary-fixed)",
+                        "secondary": "var(--secondary)",
+                        "secondary-container": "var(--secondary-container)",
+                        "secondary-fixed": "var(--secondary-fixed)",
+                        "secondary-fixed-dim": "var(--secondary-fixed-dim)",
+                        "outline": "var(--outline)",
+                        "outline-variant": "var(--outline-variant)",
+                        "error": "var(--error)",
+                        "on-error": "#ffffff",
+                        "on-primary": "#ffffff"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0px",
+                        "lg": "0px",
+                        "xl": "0px",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "container-max": "1440px",
+                        "margin-desktop": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px"
+                    },
+                    fontFamily: {
+                        "display": ["Hanken Grotesk", "sans-serif"],
+                        "body": ["Hanken Grotesk", "sans-serif"],
+                        "mono": ["JetBrains Mono", "monospace"]
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body
+    class="ghost-grid font-body text-on-surface antialiased relative selection:bg-primary-container selection:text-on-primary">
+
+    <!-- 3D Robot Underlay: scroll-driven background companion -->
+    <div id="robot-underlay"></div>
+
+    <!-- Custom Cursor -->
+    <div id="cursor"></div>
+
+    <!-- Scroll Progress Bar -->
+    <div id="scroll-progress"></div>
+
+    <!-- Ambient Running Dotted Lines -->
+    <div class="running-line-h top-20"></div>
+    <div class="running-line-h bottom-20 reverse-flow"></div>
+    <div class="running-line-v left-[5%]"></div>
+    <div class="running-line-v right-[5%] reverse-flow"></div>
+
+    <!-- Toast Notification -->
+    <div id="toast">MESSAGE RECEIVED // WE WILL RESPOND WITHIN 48 HOURS</div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu"
+        class="hidden fixed inset-0 z-[5000] bg-surface flex flex-col items-center justify-center gap-8">
+        <button class="absolute top-6 right-6 text-on-surface text-4xl" onclick="toggleMenu()">&times;</button>
+        <a class="font-display text-4xl hover:text-primary tracking-wider" href="#systems"
+            onclick="toggleMenu()">SYSTEMS</a>
+        <a class="font-display text-4xl hover:text-primary tracking-wider" href="#telemetry"
+            onclick="toggleMenu()">TELEMETRY</a>
+        <a class="font-display text-4xl hover:text-primary tracking-wider" href="#diagnostics"
+            onclick="toggleMenu()">DIAGNOSTICS</a>
+        <a class="font-display text-4xl hover:text-primary tracking-wider" href="#team" onclick="toggleMenu()"
+>TEAM</a>
+        <a class="font-display text-4xl hover:text-primary tracking-wider" href="#resources"
+            onclick="toggleMenu()">RESOURCES</a>
+        <a class="font-display text-4xl hover:text-primary tracking-wider" href="#contact"
+            onclick="toggleMenu()">CONTACT</a>
+    </div>
+
+    <!-- Navigation Header -->
+    <header
+        class="fixed top-0 left-0 w-full z-50 bg-surface/90 backdrop-blur-md border-b-2 border-on-surface h-20 flex justify-between items-center px-margin-mobile md:px-margin-desktop">
+        <a href="#" class="font-display text-2xl md:text-3xl text-primary tracking-tighter">Team Chandrashekhar |
+            BMS</a>
+        <nav class="hidden md:flex gap-8 items-center">
+            <a class="font-mono text-xs font-bold tracking-widest text-on-surface hover:text-primary"
+                href="#systems">SYSTEMS</a>
+            <a class="font-mono text-xs font-bold tracking-widest text-on-surface hover:text-primary"
+                href="#telemetry">TELEMETRY</a>
+            <a class="font-mono text-xs font-bold tracking-widest text-on-surface hover:text-primary"
+                href="#diagnostics">DIAGNOSTICS</a>
+            <a class="font-mono text-xs font-bold tracking-widest text-on-surface hover:text-primary"
+                href="#team">TEAM</a>
+            <a class="font-mono text-xs font-bold tracking-widest text-on-surface hover:text-primary"
+                href="#resources">RESOURCES</a>
+        </nav>
+        <div class="flex items-center gap-3">
+            <span id="theme-btn"
+                class="material-symbols-outlined text-2xl cursor-pointer hover:text-primary hidden md:block"
+                onclick="toggleTheme()" title="Toggle theme">dark_mode</span>
+
+            <button id="nav-btn-ar"
+                class="btn-brutal bg-primary-container text-on-primary font-mono text-xs font-bold tracking-widest px-6 py-3 uppercase border-2 border-on-surface flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm">view_in_ar</span> AR VIEW
+            </button>
+
+            <a href="#contact"
+                class="btn-brutal bg-on-surface text-surface font-mono text-xs font-bold tracking-widest px-6 py-3 uppercase border-2 border-on-surface animate-pulseSubtle">DEPLOY</a>
+            <button id="hamburger" class="md:hidden flex flex-col gap-1.5 cursor-pointer" onclick="toggleMenu()">
+                <span class="ham-bar"></span>
+                <span class="ham-bar"></span>
+                <span class="ham-bar"></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN WRAPPER -->
+    <main class="pt-20 overflow-x-hidden">
+
+        <!-- SECTION 1: HERO -->
+        <section id="hero"
+            class="relative min-h-[70vh] flex items-center justify-center bg-surface-container-low border-b-2 border-on-surface py-8 md:py-0">
+            <!-- Background Viewfinder & Interactive Scope -->
+            <div id="zoomArea" class="absolute inset-0 z-0 circle-zoom-container cursor-crosshair">
+                <div class="scan-sweep"></div>
+                <div class="absolute inset-0" style="border: 4px solid red;"></div>
+                <img id="zoomImage" class="w-full h-full object-contain opacity-100" src="assets/wireframee.jpg"
+                    alt="Bridge Monitoring Robot Wireframe Schematic" />
+                <div class="absolute inset-0 bg-surface/30 pointer-events-none"></div>
+                <!-- Lens Element for Zoom -->
+                <div id="lens" class="circle-lens flex items-center justify-center">
+                    <span id="lensData" class="zoom-data-tag font-mono text-[10px]">SCANNING...</span>
+                    <div class="w-1.5 h-1.5 bg-secondary-container rounded-full absolute"></div>
+                </div>
+                <!-- Crosshair overlay -->
+                <div class="absolute top-1/2 left-0 w-full h-[1px] bg-secondary-container/30 pointer-events-none"></div>
+                <div class="absolute top-0 left-1/2 w-[1px] h-full bg-secondary-container/30 pointer-events-none"></div>
+            </div>
+
+            <!-- Floating Data Tags -->
+            <div
+                class="absolute top-8 left-4 md:left-12 bg-secondary-container text-on-primary font-mono text-[10px] px-3 py-1 border-2 border-on-surface -rotate-3 shadow-[4px_4px_0_#191c1d] hidden sm:block">
+                STATUS: ONLINE</div>
+            <div
+                class="absolute bottom-16 right-4 md:right-12 bg-primary text-on-primary font-mono text-[10px] px-3 py-1 border-2 border-on-surface rotate-3 shadow-[4px_4px_0_#191c1d] hidden sm:block">
+                SYS_VOLTAGE_NOMINAL</div>
+            <div
+                class="absolute top-12 right-16 bg-inverse-surface text-secondary-fixed font-mono text-[10px] px-3 py-1 border-2 border-on-surface rotate-2 shadow-[4px_4px_0_#191c1d] hidden lg:block">
+                AI_MODEL: SHARINGAN_v2</div>
+
+            <!-- Technical Foreground Box -->
+            <div
+                class="relative z-10 bg-surface/85 backdrop-blur-md border-2 border-on-surface p-6 md:p-10 max-w-2xl w-full mx-margin-mobile md:mx-auto text-center shadow-[8px_8px_0_#a63b00] slide-up-stagger">
+                <div class="absolute -top-4 -right-4 w-12 h-12 border-t-4 border-r-4 border-secondary-container"></div>
+                <div class="absolute -bottom-4 -left-4 w-12 h-12 border-b-4 border-l-4 border-primary-container"></div>
+
+
+
+                <h1 class="font-display text-4xl md:text-5xl leading-none text-on-surface mb-3">
+                    Bridge<br />monitoring<br /><span class="text-primary-container">system</span>
+                </h1>
+
+                <div class="border-l-4 border-on-surface pl-4 h-6 inline-flex items-center mb-4">
+                    <p class="font-mono text-xs text-primary font-bold" id="typewriter">Autonomous</p>
+                </div>
+
+                <p class="font-body text-sm md:text-base text-on-surface-variant max-w-lg mx-auto mb-6"
+>
+                    An AI-powered reverse-thrust robot that autonomously climbs bridge surfaces — detecting cracks with
+                    80% accuracy, measuring dimensions, and classifying severity using the local Sharingan pipeline.
+                    Zero human entry. Real-time wireless alerts.
+                </p>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <a href="#systems"
+                        class="btn-brutal bg-on-surface text-surface font-mono text-[10px] px-5 py-2.5 uppercase tracking-wider border-2 border-on-surface flex items-center gap-2">
+                        EXPLORE SYSTEM <span
+                            class="material-symbols-outlined text-secondary-container text-base">radar</span>
+                    </a>
+                    <a href="#team"
+                        class="btn-brutal bg-surface text-on-surface font-mono text-[10px] px-5 py-2.5 uppercase tracking-wider border-2 border-on-surface hover:bg-surface-container-high transition-colors">
+                        MEET THE TEAM
+                    </a>
+                    <a href="#resources"
+                        class="btn-brutal bg-surface text-on-surface font-mono text-[10px] px-5 py-2.5 uppercase tracking-wider border-2 border-on-surface hover:bg-surface-container-high transition-colors">
+                        DOWNLOAD ASSETS
+                    </a>
+                </div>
+
+                <div class="font-mono text-[9px] text-on-surface-variant border-t border-outline-variant pt-3 mt-5"
+>
+                    CM SHRI SCHOOL // ROBOTICS BOOTCAMP TECH 4 FUTURE 2026
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: MARQUEE DIVIDER -->
+        <div
+            class="w-full bg-on-surface border-y-4 border-primary py-3 overflow-hidden flex whitespace-nowrap relative z-20">
+            <div
+                class="marquee-track font-mono text-xs text-secondary-fixed uppercase tracking-widest flex items-center gap-8">
+                <span>// MECHANICAL PRECISION GUARANTEED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>AI CRACK DETECTION ACTIVE</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>YOLOv8m-seg NEURAL NET DEPLOYED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>TEAM CHANDRASHEKHAR // CM SHRI SCHOOL</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>ESP32 TELEMETRY SYNCED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>₹15,000 BUILD // MIT OPEN SOURCE</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>REVERSE THRUST ADHESION ENABLED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <!-- Duplicate for loop -->
+                <span>// MECHANICAL PRECISION GUARANTEED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>AI CRACK DETECTION ACTIVE</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>YOLOv8m-seg NEURAL NET DEPLOYED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>TEAM CHANDRASHEKHAR // CM SHRI SCHOOL</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>ESP32 TELEMETRY SYNCED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>₹15,000 BUILD // MIT OPEN SOURCE</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+                <span>REVERSE THRUST ADHESION ENABLED</span>
+                <span class="material-symbols-outlined text-primary-container">bolt</span>
+            </div>
+        </div>
+
+        <!-- SECTION 3: TELEMETRY (PROBLEM + STATS) -->
+        <section id="telemetry" class="relative px-margin-mobile md:px-margin-desktop py-24 max-w-5xl mx-auto">
+            <div class="section-watermark text-on-surface/[0.03]">01</div>
+
+            <div class="section-header text-center mb-16">
+                <h2 class="font-display text-5xl md:text-7xl">Risk &nbsp;<span
+                        class="text-primary-container">profile</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">STRUCTURAL INTEGRITY METRICS // INDIA BRIDGE
+                    DATABASE</p>
+            </div>
+
+            <!-- Compact Stats Row -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div
+                    class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                    <p class="font-mono text-[10px] text-on-surface-variant uppercase mb-1">FAILURES RECORDED</p>
+                    <div class="font-display text-4xl leading-none text-error counter" data-target="2130">2,130+</div>
+                    <p class="font-mono text-[9px] text-on-surface-variant mt-1">(1980-2020)</p>
+                </div>
+                <div
+                    class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                    <p class="font-mono text-[10px] text-on-surface-variant uppercase mb-1">BRIDGES COLLAPSED</p>
+                    <div class="font-display text-4xl leading-none text-primary counter" data-target="170">170+</div>
+                    <p class="font-mono text-[9px] text-on-surface-variant mt-1">(LAST 5 YEARS)</p>
+                </div>
+                <div
+                    class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                    <p class="font-mono text-[10px] text-on-surface-variant uppercase mb-1">TOTAL NH BRIDGES</p>
+                    <div class="font-display text-4xl leading-none text-secondary counter" data-target="170000">
+                        1,70,000+</div>
+                    <p class="font-mono text-[9px] text-on-surface-variant mt-1">(INDIA DATABASE)</p>
+                </div>
+                <div
+                    class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                    <p class="font-mono text-[10px] text-on-surface-variant uppercase mb-1">INSPECTION CYCLE</p>
+                    <div class="font-display text-3xl leading-none text-on-surface pt-1 uppercase">2-5 YRS</div>
+                    <p class="font-mono text-[9px] text-on-surface-variant mt-1">(MANUAL AVG)</p>
+                </div>
+            </div>
+
+            <!-- Main Content Grid: Consequences & Root Causes -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Left: Consequences -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="border-b-2 border-on-surface pb-2 mb-4">
+                        <h2 class="font-display text-2xl uppercase tracking-tight flex items-center gap-2">
+                            <span class="w-2 h-6 bg-on-surface"></span> CONSEQUENCES
+                        </h2>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div class="flex gap-4 p-3 bg-surface-container-low border border-outline slide-in-left"
+                            data-delay="0">
+                            <div class="font-display text-primary text-xl leading-none pt-1">01</div>
+                            <div>
+                                <h3 class="font-display text-lg uppercase leading-tight mb-1">ECONOMIC LOSS</h3>
+                                <p class="font-body text-xs text-on-surface-variant leading-tight">Repair and
+                                    reconstruction costs often run into <span class="text-primary font-bold">crores of
+                                        rupees</span>. Business activity suffers immediate impact.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4 p-3 bg-surface-container-low border border-outline slide-in-left"
+                            data-delay="150">
+                            <div class="font-display text-primary text-xl leading-none pt-1">02</div>
+                            <div>
+                                <h3 class="font-display text-lg uppercase leading-tight mb-1">SOCIAL DISRUPTION</h3>
+                                <p class="font-body text-xs text-on-surface-variant leading-tight">Communities lose
+                                    <span class="text-primary font-bold">primary access routes</span>, affecting
+                                    schools, hospitals, and daily markets.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4 p-3 bg-surface-container-low border border-outline slide-in-left"
+                            data-delay="300">
+                            <div class="font-display text-primary text-xl leading-none pt-1">03</div>
+                            <div>
+                                <h3 class="font-display text-lg uppercase leading-tight mb-1">CASUALTIES</h3>
+                                <p class="font-body text-xs text-on-surface-variant leading-tight">Loss of life is the
+                                    <span class="text-primary font-bold">most devastating consequence</span>. Collapses
+                                    occur with zero warning.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4 p-3 bg-surface-container-low border border-outline slide-in-left"
+                            data-delay="450">
+                            <div class="font-display text-primary text-xl leading-none pt-1">04</div>
+                            <div>
+                                <h3 class="font-display text-lg uppercase leading-tight mb-1">SUPPLY CHAIN</h3>
+                                <p class="font-body text-xs text-on-surface-variant leading-tight">Goods transportation
+                                    halts, causing <span class="text-primary font-bold">shortages and price
+                                        inflation</span> in the affected region.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Right: Root Causes -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="border-b-2 border-secondary pb-2 mb-4">
+                        <h2
+                            class="font-display text-2xl uppercase tracking-tight flex items-center gap-2 text-secondary">
+                            <span class="w-2 h-6 bg-secondary"></span> ROOT CAUSES
+                        </h2>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div
+                            class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                            <div class="font-mono text-[9px] text-secondary mb-2">01_PROCEDURAL</div>
+                            <h4 class="font-display text-xl uppercase mb-1 leading-none">INADEQUATE INSPECTION</h4>
+                            <p class="font-body text-xs text-on-surface-variant leading-tight">Structural damage goes
+                                undetected due to inconsistent monitoring cycles.</p>
+                        </div>
+                        <div
+                            class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                            <div class="font-mono text-[9px] text-secondary mb-2">02_ENVIRONMENTAL</div>
+                            <h4 class="font-display text-xl uppercase mb-1 leading-none">ENVIRONMENTAL FACTORS</h4>
+                            <p class="font-body text-xs text-on-surface-variant leading-tight">Monsoon flooding,
+                                erosion, and corrosion weaken foundations.</p>
+                        </div>
+                        <div
+                            class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                            <div class="font-mono text-[9px] text-secondary mb-2">03_OPERATIONAL</div>
+                            <h4 class="font-display text-xl uppercase mb-1 leading-none">OVERLOADING</h4>
+                            <p class="font-body text-xs text-on-surface-variant leading-tight">Bridges handle loads
+                                beyond rated capacity, causing micro-fractures.</p>
+                        </div>
+                        <div
+                            class="bg-surface border border-on-surface p-4 shadow-[2px_2px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#a63b00] transition-all">
+                            <div class="font-mono text-[9px] text-secondary mb-2">04_LEGACY_STRESS</div>
+                            <h4 class="font-display text-xl uppercase mb-1 leading-none">AGING STRUCTURES</h4>
+                            <p class="font-body text-xs text-on-surface-variant leading-tight">Legacy infrastructure
+                                built before modern safety standards.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                const co = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const t = entry.target;
+                            const end = parseInt(t.getAttribute('data-target'));
+                            let start = null;
+                            const step = (ts) => {
+                                if (!start) start = ts;
+                                const p = Math.min((ts - start) / 1200, 1);
+                                const cur = Math.floor(p * end);
+                                let fmt;
+                                if (end > 99999) fmt = cur.toLocaleString('en-IN');
+                                else fmt = cur.toLocaleString('en-US');
+                                t.innerHTML = fmt + '+';
+                                if (p < 1) requestAnimationFrame(step);
+                            };
+                            requestAnimationFrame(step);
+                            co.unobserve(t);
+                        }
+                    });
+                }, { threshold: 0.2 });
+                document.querySelectorAll('.counter').forEach(el => co.observe(el));
+            </script>
+
+        </section>
+
+        <!-- SECTION 4: TRAVERSAL WORKFLOW -->
+        <section id="systems"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface-container-low border-y-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">02</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">How <span class="text-primary-container">BMS
+                        operates</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">SIX-PHASE AUTONOMOUS INSPECTION SEQUENCE</p>
+            </div>
+
+            <!-- Connecting process line (desktop only) -->
+            <div
+                class="hidden lg:block absolute top-[45%] left-margin-desktop right-margin-desktop h-0.5 border-t-2 border-dashed border-primary-container/40 z-0">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-gutter relative z-10" id="workflow-grid">
+                <!-- Card 1 -->
+                <div
+                    class="workflow-card bg-surface border-2 border-on-surface p-6 shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 hover:shadow-[8px_8px_0_#191c1d] transition-all flex flex-col justify-between h-[280px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div
+                                class="w-12 h-12 bg-primary-container flex items-center justify-center border-2 border-on-surface">
+                                <span class="material-symbols-outlined text-surface text-2xl">rocket_launch</span>
+                            </div>
+                            <span class="font-display text-lg text-outline">01</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">Deploy</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">
+                            Placed at bridge entry point. Operator sets pathway coordinates. Systems run
+                            auto-diagnostics check prior to traversal engagement.
+                        </p>
+                    </div>
+                </div>
+                <!-- Card 2 -->
+                <div
+                    class="workflow-card bg-surface border-2 border-on-surface p-6 shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 hover:shadow-[8px_8px_0_#191c1d] transition-all flex flex-col justify-between h-[280px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div
+                                class="w-12 h-12 bg-secondary flex items-center justify-center border-2 border-on-surface">
+                                <span class="material-symbols-outlined text-surface text-2xl">dynamic_feed</span>
+                            </div>
+                            <span class="font-display text-lg text-outline">02</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">Adhere</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">
+                            2200KV BLDC motor spins propeller to generate downward reverse thrust. Firm adhesion to
+                            concrete, steel, or overhead surfaces.
+                        </p>
+                    </div>
+                </div>
+                <!-- Card 3 -->
+                <div
+                    class="workflow-card bg-surface border-2 border-on-surface p-6 shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 hover:shadow-[8px_8px_0_#191c1d] transition-all flex flex-col justify-between h-[280px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div
+                                class="w-12 h-12 bg-primary-container flex items-center justify-center border-2 border-on-surface">
+                                <span class="material-symbols-outlined text-surface text-2xl">route</span>
+                            </div>
+                            <span class="font-display text-lg text-outline">03</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">Traverse</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">
+                            Four N20 geared DC motors drive high-grip silicon rubber tyres. Traverses along inspection
+                            path maintaining active reverse thrust.
+                        </p>
+                    </div>
+                </div>
+                <!-- Card 4 -->
+                <div
+                    class="workflow-card bg-surface border-2 border-on-surface p-6 shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 hover:shadow-[8px_8px_0_#191c1d] transition-all flex flex-col justify-between h-[280px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div
+                                class="w-12 h-12 bg-secondary flex items-center justify-center border-2 border-on-surface">
+                                <span class="material-symbols-outlined text-surface text-2xl">photo_camera</span>
+                            </div>
+                            <span class="font-display text-lg text-outline">04</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">Capture</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">
+                            High-res onboard camera captures continuous video frames. Real-time stream is routed
+                            straight to the local ESP32 microcontrollers.
+                        </p>
+                    </div>
+                </div>
+                <!-- Card 5 -->
+                <div
+                    class="workflow-card bg-surface border-2 border-on-surface p-6 shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 hover:shadow-[8px_8px_0_#191c1d] transition-all flex flex-col justify-between h-[280px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div
+                                class="w-12 h-12 bg-primary-container flex items-center justify-center border-2 border-on-surface">
+                                <span class="material-symbols-outlined text-surface text-2xl">psychology</span>
+                            </div>
+                            <span class="font-display text-lg text-outline">05</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">Analyse</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">
+                            Sharingan AI downsamples frames, screens anomalies, and segments cracks with YOLOv8m-seg,
+                            classifying severity and mm width.
+                        </p>
+                    </div>
+                </div>
+                <!-- Card 6 -->
+                <div
+                    class="workflow-card bg-surface border-2 border-on-surface p-6 border-primary shadow-[4px_4px_0_#ff5f00] hover:-translate-y-1 hover:shadow-[8px_8px_0_#ff5f00] transition-all flex flex-col justify-between h-[280px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div
+                                class="w-12 h-12 bg-primary flex items-center justify-center border-2 border-on-surface">
+                                <span
+                                    class="material-symbols-outlined text-surface text-2xl">notifications_active</span>
+                            </div>
+                            <span class="font-display text-lg text-primary">06</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2 text-primary">Alert</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">
+                            Danger-class alerts wirelessly trigger operator module. Structured reports compiled and
+                            saved to local JSON database.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- SECTION 5: DIAGNOSTICS & SHARINGAN AI -->
+        <section id="diagnostics"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-on-surface text-surface">
+            <div class="diag-section-watermark text-surface/[0.02]">03</div>
+
+            <div class="section-header text-center mb-16">
+                <div class="font-mono text-xs text-primary-container tracking-widest mb-2">NEURAL NETWORK MODULE //
+                    CRACK DETECTION AI</div>
+                <h2 class="font-display text-5xl md:text-7xl text-surface">Sharingan &nbsp;<span
+                        class="text-primary-container">intelligence</span></h2>
+                <p class="font-mono text-xs text-secondary-fixed-dim mt-2">LOCAL CONCRETE ANOMALY DETECTION, METROLOGY
+                    &amp; THREADING</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center mb-16">
+                <!-- Left: Pipeline details -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="flex items-baseline gap-2 mb-2">
+                        <span class="font-display text-8xl text-primary-container leading-none counter-text"
+                            data-target="80">80</span>
+                        <span class="font-display text-4xl text-primary leading-none">%</span>
+                        <div class="font-mono text-xs text-secondary-fixed-dim leading-none ml-2 border-l border-outline pl-2 slide-in-left"
+                            data-delay="0">
+                            CRACK SEGMENTATION<br />INFERENCE ACCURACY
+                        </div>
+                    </div>
+                    <p class="font-body text-secondary-fixed text-base leading-relaxed reveal"
+                        style="transition-delay: 100ms;">
+                        Sharingan operates locally on the edge camera interface, executing a dual-thread pipeline. It
+                        completely bypasses high-compute modules when no damage is scanned, maintaining real-time
+                        processing on embedded hardware.
+                    </p>
+
+                    <!-- Pipeline Modules -->
+                    <div class="space-y-4">
+                        <div class="border border-outline p-5 bg-surface-container-highest/5 slide-in-left"
+                            data-delay="100">
+                            <span class="font-mono text-xs font-bold text-primary-fixed-dim block mb-1">STAGE 1:
+                                LIGHTWEIGHT PRE-SCREENER (UNDER 1ms)</span>
+                            <p class="font-body text-xs text-secondary-fixed-dim leading-relaxed">
+                                Converts RGB to grayscale, downsamples to 160x120, applies a 5x5 Gaussian noise filter,
+                                and extracts dark contours. If pixel surface ratio is &le; 0.8%, Stage 2 deep learning
+                                is completely bypassed.
+                            </p>
+                        </div>
+                        <div class="border border-outline p-5 bg-surface-container-highest/5 slide-in-left"
+                            data-delay="250">
+                            <span class="font-mono text-xs font-bold text-primary-fixed-dim block mb-1">STAGE 2: DEEP
+                                YOLOv8m-seg SEGMENTER</span>
+                            <p class="font-body text-xs text-secondary-fixed-dim leading-relaxed">
+                                Triggered only if ratio > 0.8%. Uses custom model weights trained on 4,029 annotated
+                                concrete crack images to produce binary mask arrays.
+                            </p>
+                        </div>
+                        <div class="border border-outline p-5 bg-surface-container-highest/5 slide-in-left"
+                            data-delay="400">
+                            <span class="font-mono text-xs font-bold text-primary-fixed-dim block mb-1">METROLOGY &amp;
+                                COMPLIANCE (ACI 224R-01)</span>
+                            <p class="font-body text-xs text-secondary-fixed-dim leading-relaxed">
+                                Calculates length, average width, area, and orientation angle in real-world millimeters
+                                using camera focal calibration, sorting alerts based on civil engineering codes.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Severity tags -->
+                    <div class="flex gap-3 pt-2">
+                        <span
+                            class="font-mono text-[10px] border border-secondary text-secondary-fixed-dim px-3 py-1.5 uppercase">IGNORABLE</span>
+                        <span
+                            class="font-mono text-[10px] border border-primary text-primary-fixed px-3 py-1.5 uppercase flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-ping"></span> NORMAL
+                        </span>
+                        <span
+                            class="font-mono text-[10px] border border-error text-[#FF6B6B] px-3 py-1.5 uppercase flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span> ⚠ DANGER
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Right: Terminal window & flowchart -->
+                <div class="lg:col-span-7 flex flex-col gap-6">
+                    <!-- Flowchart display -->
+                    <div
+                        class="border border-outline p-6 bg-surface-container-highest/5 flex flex-col md:flex-row gap-6 items-center justify-around">
+                        <div class="flex flex-col items-center">
+                            <span class="font-mono text-[10px] text-secondary-fixed-dim">INPUT STREAM</span>
+                            <div
+                                class="w-28 py-2 brutalist-border bg-surface text-on-surface text-center font-display text-sm tracking-wider mt-1">
+                                Camera feed</div>
+                        </div>
+                        <span class="material-symbols-outlined text-outline">arrow_forward</span>
+                        <div class="flex flex-col items-center">
+                            <span class="font-mono text-[10px] text-secondary-fixed-dim">STAGE 1 (&le;0.8%)</span>
+                            <div
+                                class="w-28 py-2 brutalist-border bg-surface text-on-surface text-center font-display text-sm tracking-wider mt-1">
+                                Pre-screener</div>
+                        </div>
+                        <span class="material-symbols-outlined text-outline">arrow_forward</span>
+                        <div class="flex flex-col items-center">
+                            <span class="font-mono text-[10px] text-[#FF6B6B]">STAGE 2 (&gt;0.8%)</span>
+                            <div
+                                class="w-28 py-2 border-2 border-primary-container bg-surface text-on-surface text-center font-display text-sm tracking-wider mt-1 text-primary">
+                                YOLOv8m-seg</div>
+                        </div>
+                        <span class="material-symbols-outlined text-outline">arrow_forward</span>
+                        <div class="flex flex-col items-center">
+                            <span class="font-mono text-[10px] text-secondary-fixed-dim">REPORT</span>
+                            <div
+                                class="w-28 py-2 brutalist-border bg-surface text-on-surface text-center font-display text-sm tracking-wider mt-1">
+                                ESP32 alert</div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Terminal -->
+                    <div class="border border-outline bg-[#080812] overflow-hidden shadow-2xl">
+                        <div
+                            class="bg-[#12122A] px-4 py-2.5 flex items-center justify-between border-b border-surface/10">
+                            <div class="flex items-center gap-2">
+                                <div class="w-2.5 h-2.5 rounded-full bg-[#FF5F57]"></div>
+                                <div class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]"></div>
+                                <div class="w-2.5 h-2.5 rounded-full bg-[#28C840]"></div>
+                            </div>
+                            <span class="font-mono text-[11px] text-surface/30">sharingan-ai v1.0 // yolov8m-seg</span>
+                        </div>
+                        <div class="p-6 font-mono text-xs text-surface/60 h-[280px] overflow-y-auto leading-relaxed"
+                            id="terminal-output">
+                            <span id="term-cursor">â–ˆ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technical image comparisons -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mt-12 pt-12 border-t border-outline/30">
+                <div class="border border-outline bg-surface-container-highest/5 p-6">
+                    <h4 class="font-display text-2xl mb-4 text-surface">Unprocessed raw surface</h4>
+                    <div class="aspect-video relative overflow-hidden border border-outline">
+                        <img class="w-full h-full object-cover" src="assets/crack without detection.png"
+                            alt="Bridge Concrete Crack Before Detection" />
+                        <div class="absolute top-4 left-4 bg-on-surface/60 font-mono text-[10px] px-2 py-1">SOURCE:
+                            RAW_CAM0</div>
+                        <div class="processing-overlay" id="process-overlay" style="display: none;"></div>
+                    </div>
+                    <button id="btn-process"
+                        class="mt-4 w-full bg-primary text-surface font-mono text-xs py-3 uppercase tracking-widest border-2 border-on-surface shadow-[3px_3px_0_#191c1d] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#191c1d] transition-all">Process
+                        Image</button>
+                </div>
+                <div class="border border-outline bg-surface-container-highest/5 p-6">
+                    <h4 class="font-display text-2xl mb-4 text-surface">Sharingan real-time HUD overlay</h4>
+                    <div class="aspect-video relative overflow-hidden border border-outline-variant"
+                        id="after-container">
+                        <img class="w-full h-full object-cover img-fade-in" id="img-after"
+                            src="assets/crack photo detected.png" alt="Bridge Concrete Crack After Detection" />
+                        <div class="absolute top-4 left-4 bg-primary/80 font-mono text-[10px] px-2 py-1"
+                            style="opacity: 0;" id="inference-badge">INFERENCE: ACTIVE</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: PROTOTYPING JOURNEY (V1 vs V2) -->
+        <section id="journey"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">04</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">The <span class="text-primary-container">prototype
+                        journey</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">HARDWARE ITERATIONS &amp; FIELD FAILURES</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter max-w-5xl mx-auto mb-16">
+                <!-- Version 1 card -->
+                <div
+                    class="border-2 border-on-surface p-8 bg-surface-container-low shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 hover:shadow-[6px_6px_0_#191c1d] transition-all group">
+                    <div class="flex justify-between items-center mb-6">
+                        <span
+                            class="font-mono text-xs font-bold text-outline-variant bg-surface px-3 py-1 border border-on-surface">[
+                            ITERATION_1: CLOSED ]</span>
+                        <span class="font-display text-2xl text-error">FAILED</span>
+                    </div>
+                    <h3 class="font-display text-3xl mb-4">Version 1 — Electromagnetic adhesion</h3>
+                    <p class="font-body text-sm text-on-surface-variant leading-relaxed mb-6">
+                        Initially built to stick onto steel bridge reinforcement beams using powerful electromagnets.
+                        The system suffered from massive current draw, draining the main battery in under 4 minutes.
+                        Additionally, the motor mounts were structurally inadequate (carved out by hand), resulting in
+                        vibration stress. During high-load testing, the L298N motor driver exploded under stress,
+                        forcing a complete mechanical redesign.
+                    </p>
+                    <div class="grid grid-cols-2 gap-4 mt-4">
+                        <div class="p-3 border border-outline bg-surface text-center">
+                            <span class="font-mono text-[9px] text-on-surface-variant block">PRIMARY DRAWBACK</span>
+                            <span class="font-mono text-xs font-bold text-error">POWER OVERLOAD</span>
+                        </div>
+                        <div class="p-3 border border-outline bg-surface text-center">
+                            <span class="font-mono text-[9px] text-on-surface-variant block">FATALITY CAUSE</span>
+                            <span class="font-mono text-xs font-bold text-error">L298 → MDD10A</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Version 2 card -->
+                <div
+                    class="border-2 border-primary-container p-8 bg-surface shadow-[4px_4px_0_#ff5f00] hover:-translate-y-1 hover:shadow-[6px_6px_0_#ff5f00] transition-all group">
+                    <div class="flex justify-between items-center mb-6">
+                        <span
+                            class="font-mono text-xs font-bold text-primary bg-primary-fixed px-3 py-1 border border-primary">[
+                            ITERATION_2: ACTIVE ]</span>
+                        <span class="font-display text-2xl text-primary-container">SUCCESS âœ“</span>
+                    </div>
+                    <h3 class="font-display text-3xl mb-4">Version 2 — Reverse thrust mechanism</h3>
+                    <p class="font-body text-sm text-on-surface-variant leading-relaxed mb-6">
+                        Moved to an aerodynamic adhesion design. A central 2200KV BLDC motor spins a propeller to
+                        generate continuous downward pressure. The design is material-agnostic (works on concrete and
+                        steel). We initially used a 2-blade propeller, which lacked sufficient air displacement to hold
+                        the robot on steep angles. Upgraded to a high-pitch 3-blade propeller, generating the exact
+                        thrust needed to climb vertical walls.
+                    </p>
+                    <div class="grid grid-cols-2 gap-4 mt-4">
+                        <div class="p-3 border border-outline bg-surface text-center">
+                            <span class="font-mono text-[9px] text-on-surface-variant block">ADHESION FORCE</span>
+                            <span class="font-mono text-xs font-bold text-primary">REVERSE THRUST</span>
+                        </div>
+                        <div class="p-3 border border-outline bg-surface text-center">
+                            <span class="font-mono text-[9px] text-on-surface-variant block">PROPELLER SPEC</span>
+                            <span class="font-mono text-xs font-bold text-primary">5-INCH 3-BLADE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prototyping Images -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-gutter max-w-5xl mx-auto">
+                <div class="border border-on-surface p-3 bg-surface text-center group">
+                    <img class="w-full h-24 object-contain grayscale group-hover:grayscale-0 transition-all mb-2"
+                        src="assets/FIG 1 ELECTROMAGNET.png" alt="Robo v1" />
+                    <span class="font-mono text-[10px] text-on-surface-variant">Robo v1</span>
+                </div>
+                <div class="border border-on-surface p-3 bg-surface text-center group">
+                    <img class="w-full h-24 object-contain grayscale group-hover:grayscale-0 transition-all mb-2"
+                        src="assets/FIG 2 ELECTROMAGNET.png" alt="Electromagnet assembly" />
+                    <span class="font-mono text-[10px] text-on-surface-variant">FIG 2. ELECTROMAGNET ASSEMBLY</span>
+                </div>
+                <div class="border border-on-surface p-3 bg-surface text-center group">
+                    <img class="w-full h-24 object-contain grayscale group-hover:grayscale-0 transition-all mb-2"
+                        src="assets/interface ai.png" alt="AI Detection Interface" />
+                    <span class="font-mono text-[10px] text-on-surface-variant">FIG 3. AI DETECTION OUTPUT</span>
+                </div>
+                <div class="border border-on-surface p-3 bg-surface text-center group">
+                    <img class="w-full h-24 object-contain grayscale group-hover:grayscale-0 transition-all mb-2"
+                        src="assets/wirefram.png" alt="Robot CAD model" />
+                    <span class="font-mono text-[10px] text-on-surface-variant">FIG 4. CHASSIS ISOMETRIC</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 7: ROBOT SYSTEMS (TABBED SPECS + BOM) -->
+        <section id="specs"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface-container-low border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">05</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">The <span class="text-primary-container">hardware
+                        specifications</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">COMPONENTS MANIFEST // KINETIC ENGINEERING
+                    DATA</p>
+            </div>
+
+            <!-- Tabbed Interface Wrapper -->
+            <div class="max-w-5xl mx-auto border-2 border-on-surface bg-surface shadow-[8px_8px_0_#191c1d]">
+                <!-- Tab headers -->
+                <div class="flex border-b-2 border-on-surface font-display text-xl md:text-2xl">
+                    <button
+                        class="tab-btn active flex-1 py-4 text-center border-r-2 border-on-surface hover:bg-surface-container-high transition-all"
+                        onclick="switchTab(0)">CORE SPECS</button>
+                    <button
+                        class="tab-btn flex-1 py-4 text-center border-r-2 border-on-surface hover:bg-surface-container-high transition-all"
+                        onclick="switchTab(1)">BILL OF MATERIALS</button>
+                    <button class="tab-btn flex-1 py-4 text-center hover:bg-surface-container-high transition-all"
+                        onclick="switchTab(2)">SENSOR ROADMAP</button>
+                </div>
+
+                <!-- Tab Panels -->
+                <!-- Panel 0: Core Specs -->
+                <div class="tab-panel active p-8 space-y-6" id="tab-0">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div
+                            class="flex gap-4 p-4 border border-outline bg-surface-container-low hover:-translate-y-1 transition-transform">
+                            <span class="material-symbols-outlined text-4xl text-primary">settings_motion</span>
+                            <div>
+                                <h4 class="font-display text-xl mb-1">Locomotion system</h4>
+                                <p class="font-body text-xs text-on-surface-variant">
+                                    4&times; N20 High-Torque DC Motors (12V) driving silicon rubber tyres. Regulated by
+                                    a dual-channel L298N H-Bridge motor driver module for directional pathing.
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            class="flex gap-4 p-4 border border-outline bg-surface-container-low hover:-translate-y-1 transition-transform">
+                            <span class="material-symbols-outlined text-4xl text-secondary">wind_power</span>
+                            <div>
+                                <h4 class="font-display text-xl mb-1">Adhesion mechanism</h4>
+                                <p class="font-body text-xs text-on-surface-variant">
+                                    Aerodynamic reverse thrust. A2212 2200KV BLDC motor driven by a 30A ESC generates a
+                                    continuous perpendicular downward force, holding the chassis onto concrete/steel
+                                    surfaces.
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            class="flex gap-4 p-4 border border-outline bg-surface-container-low hover:-translate-y-1 transition-transform">
+                            <span class="material-symbols-outlined text-4xl text-primary-container">memory</span>
+                            <div>
+                                <h4 class="font-display text-xl mb-1">Dual controllers</h4>
+                                <p class="font-body text-xs text-on-surface-variant">
+                                    Dual ESP32 Dev Boards. Unit-01 (onboard) controls BLDC throttle, motors, camera
+                                    stream. Unit-02 (operator) manages joystick overrides and handles diagnostic GPRS
+                                    logs.
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            class="flex gap-4 p-4 border border-outline bg-surface-container-low hover:-translate-y-1 transition-transform">
+                            <span class="material-symbols-outlined text-4xl text-on-surface">smart_toy</span>
+                            <div>
+                                <h4 class="font-display text-xl mb-1">Sharingan vision AI</h4>
+                                <p class="font-body text-xs text-on-surface-variant">
+                                    Edge processing. Integrates a lightweight pre-screener (<1ms grayscale downsampling
+                                        + adaptive threshold) with YOLOv8m-seg to perform pixel-level concrete crack
+                                        detection. </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel 1: BOM table -->
+                <div class="tab-panel p-8" id="tab-1">
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-on-surface text-left font-mono text-xs">
+                            <thead>
+                                <tr class="bg-surface-container-high border-b-2 border-on-surface">
+                                    <th class="p-3 border-r border-on-surface">#</th>
+                                    <th class="p-3 border-r border-on-surface">COMPONENT</th>
+                                    <th class="p-3 border-r border-on-surface">QTY</th>
+                                    <th class="p-3 border-r border-on-surface">TECHNICAL SPECIFICATIONS</th>
+                                    <th class="p-3">COST (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-on-surface">
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">Motor Driver L298N</td>
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">Dual H-bridge, 10A motor driver module
+                                    </td>
+                                    <td class="p-3">150</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">2</td>
+                                    <td class="p-3 border-r border-on-surface">N20 DC Motor</td>
+                                    <td class="p-3 border-r border-on-surface">4</td>
+                                    <td class="p-3 border-r border-on-surface">12V high-torque, mini metal gear motors
+                                    </td>
+                                    <td class="p-3">400</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">3</td>
+                                    <td class="p-3 border-r border-on-surface">ESP32 Dev Board</td>
+                                    <td class="p-3 border-r border-on-surface">2</td>
+                                    <td class="p-3 border-r border-on-surface">Dual-unit control module (operator +
+                                        robot)</td>
+                                    <td class="p-3">600</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">4</td>
+                                    <td class="p-3 border-r border-on-surface">Joystick Module</td>
+                                    <td class="p-3 border-r border-on-surface">2</td>
+                                    <td class="p-3 border-r border-on-surface">Dual-axis analog override modules</td>
+                                    <td class="p-3">100</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">5</td>
+                                    <td class="p-3 border-r border-on-surface">BLDC Motor 2200KV</td>
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">A2212 motor for reverse thrust adhesion
+                                    </td>
+                                    <td class="p-3">1,500</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">6</td>
+                                    <td class="p-3 border-r border-on-surface">Simonk ESC 30A</td>
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">Brushless speed controller with 5V/2A BEC
+                                    </td>
+                                    <td class="p-3">800</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">7</td>
+                                    <td class="p-3 border-r border-on-surface">Chassis (Custom)</td>
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">3D printed PLA + lightweight aluminium
+                                        frame</td>
+                                    <td class="p-3">2,500</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">8</td>
+                                    <td class="p-3 border-r border-on-surface">Silicon Tyres</td>
+                                    <td class="p-3 border-r border-on-surface">4</td>
+                                    <td class="p-3 border-r border-on-surface">High-traction rubber wheels (44mm
+                                        diameter)</td>
+                                    <td class="p-3">600</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">9</td>
+                                    <td class="p-3 border-r border-on-surface">Toggle Switch</td>
+                                    <td class="p-3 border-r border-on-surface">2</td>
+                                    <td class="p-3 border-r border-on-surface">KCD3 SPST switches (BLDC + main line)
+                                    </td>
+                                    <td class="p-3">50</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">10</td>
+                                    <td class="p-3 border-r border-on-surface">Camera Module</td>
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">1080p high-resolution vision feed sensor
+                                    </td>
+                                    <td class="p-3">1,800</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">11</td>
+                                    <td class="p-3 border-r border-on-surface">LiPo Battery 3S</td>
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">11.1V 3300mAh high-discharge pack</td>
+                                    <td class="p-3">2,500</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">12</td>
+                                    <td class="p-3 border-r border-on-surface">Propeller</td>
+                                    <td class="p-3 border-r border-on-surface">1</td>
+                                    <td class="p-3 border-r border-on-surface">5-inch 3-blade propeller matching BLDC
+                                        motor</td>
+                                    <td class="p-3">300</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">13</td>
+                                    <td class="p-3 border-r border-on-surface">PCB + Wiring</td>
+                                    <td class="p-3 border-r border-on-surface">—</td>
+                                    <td class="p-3 border-r border-on-surface">Custom prototyping boards, jumpers,
+                                        shrink tubes</td>
+                                    <td class="p-3">600</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">14</td>
+                                    <td class="p-3 border-r border-on-surface">PLA Filament</td>
+                                    <td class="p-3 border-r border-on-surface">—</td>
+                                    <td class="p-3 border-r border-on-surface">Biodegradable spool for structural
+                                        supports</td>
+                                    <td class="p-3">900</td>
+                                </tr>
+                                <tr class="hover:bg-surface-container-low">
+                                    <td class="p-3 border-r border-on-surface">15</td>
+                                    <td class="p-3 border-r border-on-surface">Misc Hardware</td>
+                                    <td class="p-3 border-r border-on-surface">—</td>
+                                    <td class="p-3 border-r border-on-surface">Screws, standoffs, backing foam, zip ties
+                                    </td>
+                                    <td class="p-3">700</td>
+                                </tr>
+                                <tr class="bg-primary-container text-surface font-bold font-display text-lg">
+                                    <td colspan="4" class="p-3 border-r border-on-surface text-right">Total build cost
+                                    </td>
+                                    <td class="p-3">₹15,000</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Sensor Roadmap -->
+                <div class="tab-panel p-8" id="tab-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="font-display text-xl border-b border-on-surface pb-2 mb-4">Current sensing logic
+                            </h4>
+                            <div class="space-y-4">
+                                <div class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-green-500">check_circle</span>
+                                    <div>
+                                        <span class="font-mono text-xs font-bold block">1080p Optical Camera</span>
+                                        <p class="font-body text-xs text-on-surface-variant">Feeds raw frames at 60fps
+                                            to Sharingan AI pre-screener and YOLOv8m-seg model.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-display text-xl border-b border-on-surface pb-2 mb-4">Roadmap v2.0 sensors
+                            </h4>
+                            <div class="space-y-4">
+                                <div class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-primary">arrow_forward</span>
+                                    <div>
+                                        <span class="font-mono text-xs font-bold block">GPRS &amp; GPS Module</span>
+                                        <p class="font-body text-xs text-on-surface-variant">For geolocation tagging of
+                                            concrete crack anomalies in national database.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-primary">arrow_forward</span>
+                                    <div>
+                                        <span class="font-mono text-xs font-bold block">6-Axis IMU Sensor</span>
+                                        <p class="font-body text-xs text-on-surface-variant">Measures real-time
+                                            orientation, incline, and bridge deck vibrations.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-primary">arrow_forward</span>
+                                    <div>
+                                        <span class="font-mono text-xs font-bold block">Thermal Sensing Array</span>
+                                        <p class="font-body text-xs text-on-surface-variant">Detects subsurface moisture
+                                            patches and structural heat anomalies.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-primary">arrow_forward</span>
+                                    <div>
+                                        <span class="font-mono text-xs font-bold block">Mini LiDAR / 3D Depth
+                                            Camera</span>
+                                        <p class="font-body text-xs text-on-surface-variant">Generates 3D depth-map mesh
+                                            models of bridge concrete facades.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 8: LIVE DIAGNOSTICS DASHBOARD -->
+        <section id="dashboard"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">06</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">Live <span class="text-secondary">diagnostics</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">REAL-TIME STRUCTURAL HEALTH TELEMETRY STREAM
+                </p>
+            </div>
+
+            <!-- Dashboard inner frame -->
+            <div
+                class="max-w-4xl mx-auto border-2 border-on-surface bg-surface shadow-[8px_8px_0_#191c1d] p-6 md:p-10 reveal">
+                <!-- Title Bar -->
+                <div class="flex justify-between items-center border-b-2 border-on-surface pb-6 mb-6">
+                    <span class="font-mono text-xs font-bold">BMS_DASHBOARD // UNIT-01</span>
+                    <div class="flex items-center gap-2 font-mono text-xs">
+                        <span class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse"></span>
+                        OFFLINE | <span id="db-time">12:47:33</span>
+                    </div>
+                </div>
+
+                <!-- Coming Soon Display -->
+                <div class="border-2 border-dashed border-on-surface bg-surface-container-low p-8 md:p-16 flex flex-col items-center justify-center text-center gap-6">
+                    <div class="flex items-center justify-center w-16 h-16 rounded-full border-2 border-on-surface bg-primary-container text-on-primary">
+                        <span class="material-symbols-outlined text-3xl animate-pulse">construction</span>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-4xl md:text-5xl uppercase mb-2 tracking-tight">Coming Soon</h3>
+                        <p class="font-mono text-[11px] text-on-surface-variant max-w-md mx-auto uppercase tracking-wider leading-relaxed">
+                            Telemetry interface and real-time YOLOv8m-seg concrete crack mapping are undergoing integration. Stream scheduled to commence shortly.
+                        </p>
+                    </div>
+                    <div class="font-mono text-[10px] bg-on-surface text-surface px-3 py-1 uppercase tracking-widest font-bold">
+                        System Status: Initializing
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 9: SDG IMPACT & APPLICATIONS -->
+        <section id="impact"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">07</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">Mission <span class="text-secondary">impact</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">UN SUSTAINABLE DEVELOPMENT GOALS &amp; REAL
+                    WORLD USE CASES</p>
+            </div>
+
+            <!-- Human Safety + Economic Benefits Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-20">
+                <!-- Human Safety -->
+                <div class="lg:col-span-7 flex flex-col gap-6">
+                    <div
+                        class="bg-surface border-2 border-on-surface p-8 shadow-[4px_4px_0_#191c1d] relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-2 h-full bg-primary-container"></div>
+                        <div class="flex items-center gap-3 mb-6">
+                            <span class="material-symbols-outlined text-primary text-3xl">shield</span>
+                            <h2 class="font-display text-3xl uppercase tracking-tight slide-in-left" data-delay="0">
+                                Human Safety</h2>
+                        </div>
+                        <div class="font-body text-base text-on-surface-variant leading-relaxed">
+                            <p class="mb-6 reveal" style="transition-delay: 100ms;">
+                                By removing human inspectors from dangerous elevated positions, the <span
+                                    class="font-bold text-on-surface">Bridge Monitoring Robot</span> directly reduces
+                                occupational injury and fatality risk in the infrastructure inspection sector.
+                            </p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8">
+                                <div class="border-l-4 border-primary px-4 py-2 bg-surface-container-low slide-in-left"
+                                    data-delay="200">
+                                    <span class="font-mono text-xs text-primary block uppercase">Target Scope</span>
+                                    <span class="font-display text-3xl leading-none counter-text"
+                                        data-target="1,70,000+">1,70,000+</span>
+                                    <p class="font-mono text-xs uppercase">Bridges across India</p>
+                                </div>
+                                <div class="border-l-4 border-secondary px-4 py-2 bg-surface-container-low slide-in-right"
+                                    data-delay="300">
+                                    <span class="font-mono text-xs text-secondary block uppercase">Risk Factor</span>
+                                    <span class="font-display text-3xl leading-none counter-text"
+                                        data-target="CRITICAL">CRITICAL</span>
+                                    <p class="font-mono text-xs uppercase">Elevated labor hazards</p>
+                                </div>
+                            </div>
+                            <p class="reveal" style="transition-delay: 400ms;">
+                                In India, thousands of inspection personnel operate in hazardous conditions annually —
+                                automation of this task represents a meaningful step toward safer labor practices and a
+                                futuristic industrial ecosystem.
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="bg-inverse-surface text-surface border-2 border-on-surface p-8 relative overflow-hidden">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span class="material-symbols-outlined text-primary-container text-3xl">analytics</span>
+                            <h2 class="font-display text-3xl text-primary-container uppercase tracking-tight slide-in-right"
+                                data-delay="0">Scalability &amp; National Impact</h2>
+                        </div>
+                        <p class="font-body text-base text-surface-variant mb-6 leading-relaxed reveal"
+                            style="transition-delay: 100ms;">
+                            Deploying even a small fleet of monitoring robots across high-risk structures would
+                            dramatically improve national infrastructure safety. At scale, the per-inspection cost drops
+                            significantly.
+                        </p>
+                        <div class="border-t border-surface-variant pt-4 flex flex-col md:flex-row gap-8">
+                            <div class="slide-in-left" data-delay="200">
+                                <span class="font-mono text-xs text-primary-container uppercase block mb-2">Lives
+                                    Saved</span>
+                                <span class="font-display text-3xl counter-text"
+                                    data-target="THOUSANDS">THOUSANDS</span>
+                            </div>
+                            <div class="slide-in-right" data-delay="300">
+                                <span class="font-mono text-xs text-primary-container uppercase block mb-2">Damages
+                                    Averted</span>
+                                <span class="font-display text-3xl counter-text" data-target="BILLIONS OF ₹">BILLIONS OF
+                                    ₹</span>
+                            </div>
+                        </div>
+                        <div class="absolute -bottom-8 -right-8 opacity-10">
+                            <span class="material-symbols-outlined text-[160px]">travel_explore</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Economic Benefits -->
+                <div class="lg:col-span-5 flex flex-col gap-6">
+                    <div class="bg-primary text-on-primary border-2 border-on-surface p-1">
+                        <div class="border border-on-primary p-8">
+                            <div class="flex items-center gap-3 mb-8">
+                                <span class="material-symbols-outlined text-3xl"
+                                    style="font-variation-settings: 'FILL' 1;">payments</span>
+                                <h2 class="font-display text-3xl uppercase tracking-tight">Economic Benefits</h2>
+                            </div>
+                            <ul class="flex flex-col gap-8">
+                                <li>
+                                    <div class="flex justify-between items-start border-b border-on-primary/30 pb-4">
+                                        <div class="flex-1">
+                                            <h3
+                                                class="font-display text-xl leading-none mb-2 uppercase hover:translate-x-2 transition-transform">
+                                                01. Preventive Maintenance</h3>
+                                            <p class="font-body text-sm text-on-primary/80">Catching damage early costs
+                                                a fraction of post-collapse reconstruction.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined opacity-50">arrow_forward</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <div class="flex justify-between items-start border-b border-on-primary/30 pb-4">
+                                        <div class="flex-1">
+                                            <h3
+                                                class="font-display text-xl leading-none mb-2 uppercase hover:translate-x-2 transition-transform">
+                                                02. Reduced Labor Costs</h3>
+                                            <p class="font-body text-sm text-on-primary/80">One robot replaces a team of
+                                                inspectors for each inspection cycle.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined opacity-50">arrow_forward</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <div class="flex justify-between items-start border-b border-on-primary/30 pb-4">
+                                        <div class="flex-1">
+                                            <h3
+                                                class="font-display text-xl leading-none mb-2 uppercase hover:translate-x-2 transition-transform">
+                                                03. Liability Reduction</h3>
+                                            <p class="font-body text-sm text-on-primary/80">Documented inspection
+                                                records reduce liability exposure for authorities.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined opacity-50">arrow_forward</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <div class="flex justify-between items-start pb-4">
+                                        <div class="flex-1">
+                                            <h3
+                                                class="font-display text-xl leading-none mb-2 uppercase hover:translate-x-2 transition-transform">
+                                                04. Transport Continuity</h3>
+                                            <p class="font-body text-sm text-on-primary/80">Fewer unexpected closures
+                                                keep supply chains and transport running.</p>
+                                        </div>
+                                        <span class="material-symbols-outlined opacity-50">arrow_forward</span>
+                                    </div>
+                                </li>
+                            </ul>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statement Callout -->
+            <div class="max-w-4xl mx-auto border-l-8 border-primary px-8 py-4 mb-16 bg-surface border-pulse reveal">
+                <p class="font-body text-lg md:text-xl leading-relaxed text-on-surface italic reveal"
+                    style="transition-delay: 200ms;">
+                    At a production cost of only ₹15,000 per unit, the Bridge Monitoring System provides a path to
+                    deploying fleets of inspection robots across national and state highway networks, increasing
+                    scanning frequency, saving human lives, and reducing inspection budgets by over 70%.
+                </p>
+            </div>
+
+            <!-- SDG Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto mb-20">
+                <div
+                    class="flex border-2 border-on-surface bg-surface shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 transition-all">
+                    <div
+                        class="w-16 flex-shrink-0 bg-[#E5243B] flex items-center justify-center font-display text-4xl text-surface">
+                        9</div>
+                    <div class="p-6">
+                        <h4 class="font-display text-2xl uppercase mb-3">Industry, Innovation &amp; Infrastructure</h4>
+                        <p class="font-body text-sm text-on-surface-variant leading-relaxed">
+                            BMS deploys local AI-driven edge technology to automate structural health monitoring,
+                            updating century-old manual practices with high-precision computer vision.
+                        </p>
+                    </div>
+                </div>
+                <div
+                    class="flex border-2 border-on-surface bg-surface shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 transition-all">
+                    <div
+                        class="w-16 flex-shrink-0 bg-[#FD9D24] flex items-center justify-center font-display text-4xl text-surface">
+                        11</div>
+                    <div class="p-6">
+                        <h4 class="font-display text-2xl uppercase mb-3">Sustainable Cities &amp; Communities</h4>
+                        <p class="font-body text-sm text-on-surface-variant leading-relaxed">
+                            Continuous scanning of aging concrete decks protects metropolitan corridors from collapse,
+                            maintaining uninterrupted supply chain and transit operations.
+                        </p>
+                    </div>
+                </div>
+                <div
+                    class="flex border-2 border-on-surface bg-surface shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 transition-all">
+                    <div
+                        class="w-16 flex-shrink-0 bg-[#4C9F38] flex items-center justify-center font-display text-4xl text-surface">
+                        3</div>
+                    <div class="p-6">
+                        <h4 class="font-display text-2xl uppercase mb-3">Good Health &amp; Well-Being</h4>
+                        <p class="font-body text-sm text-on-surface-variant leading-relaxed">
+                            By removing inspection personnel from hazardous scaffolding setups over water or high
+                            traffic, BMS directly mitigates high-altitude occupational risks.
+                        </p>
+                    </div>
+                </div>
+                <div
+                    class="flex border-2 border-on-surface bg-surface shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 transition-all">
+                    <div
+                        class="w-16 flex-shrink-0 bg-[#19486A] flex items-center justify-center font-display text-4xl text-surface">
+                        17</div>
+                    <div class="p-6">
+                        <h4 class="font-display text-2xl uppercase mb-3">Partnerships for the Goals</h4>
+                        <p class="font-body text-sm text-on-surface-variant leading-relaxed">
+                            Released openly under permissive MIT licensing, BMS allows academic and civic bodies to
+                            collaborate, adapt, and build upon the traversal framework freely.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Use Cases & Applications -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-16 max-w-5xl mx-auto border-t-2 border-on-surface pt-12">
+                <div>
+                    <h4 class="font-display text-3xl uppercase mb-8 border-b-2 border-on-surface inline-block slide-in-left"
+                        data-delay="0">Primary use cases</h4>
+                    <ul class="flex flex-col gap-6">
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-left" data-delay="100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 bg-primary"></span>
+                                <span class="font-bold text-sm uppercase">National Highway Bridges:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">High-traffic
+                                concrete/steel structures needing constant scans.</p>
+                        </li>
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-left" data-delay="250">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 bg-primary"></span>
+                                <span class="font-bold text-sm uppercase">Railway Bridges:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">Inspections over water
+                                bodies without halting high-frequency train lines.</p>
+                        </li>
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-left" data-delay="400">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 bg-primary"></span>
+                                <span class="font-bold text-sm uppercase">Urban Flyovers:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">Heavy-traffic
+                                metropolitan overpasses suffering surface cracks.</p>
+                        </li>
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-left" data-delay="550">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 bg-on-surface-variant opacity-30">::</span>
+                                <span class="font-bold text-sm uppercase">Neglected Rural Bridges:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">Reaching isolated
+                                bridge undersides where access is difficult.</p>
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-display text-3xl uppercase mb-8 border-b-2 border-on-surface inline-block slide-in-right"
+                        data-delay="0">Extended applications</h4>
+                    <ul class="flex flex-col gap-6">
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-right" data-delay="100">
+                            <div class="flex items-center gap-2">
+                                <span class="text-primary">→</span>
+                                <span class="font-bold text-sm uppercase">Dam Surface Monitoring:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">Wall diagnostics on
+                                sheer concrete dam structures.</p>
+                        </li>
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-right" data-delay="250">
+                            <div class="flex items-center gap-2">
+                                <span class="text-primary">→</span>
+                                <span class="font-bold text-sm uppercase">Concrete Tunnel Linings:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">Traversal scanning of
+                                rail and subway tunnel walls.</p>
+                        </li>
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-right" data-delay="400">
+                            <div class="flex items-center gap-2">
+                                <span class="text-primary">→</span>
+                                <span class="font-bold text-sm uppercase">Building Facades:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">Real-time scan of
+                                high-rise concrete and stone panel envelopes.</p>
+                        </li>
+                        <li class="grid grid-cols-[140px_1fr] items-start gap-4 slide-in-right" data-delay="550">
+                            <div class="flex items-center gap-2">
+                                <span class="text-primary">→</span>
+                                <span class="font-bold text-sm uppercase">Industrial Plants:</span>
+                            </div>
+                            <p class="text-sm text-on-surface-variant typewriter" data-speed="15">Factory flooring,
+                                storage tanks, and structural columns.</p>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 10: CHALLENGES, ROADMAP & FUTURE SCOPE -->
+        <section id="challenges"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface-container-low border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">08</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">Challenges &amp; <span
+                        class="text-primary-container">roadmap</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">LIMITATIONS AND PLANNED INFRASTRUCTURE TARGETS
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter max-w-5xl mx-auto">
+                <!-- Column 1: Tech Challenges -->
+                <div class="border-2 border-on-surface p-6 bg-surface slide-in-right" data-delay="0">
+                    <h4 class="font-display text-2xl border-b border-on-surface pb-2 mb-4 text-primary">Technical
+                        challenges</h4>
+                    <ul class="space-y-4 font-body text-xs text-on-surface-variant">
+                        <li class="slide-in-right" data-delay="100"><strong>1. Battery Limitation:</strong> Continuous
+                            vertical climbing is power-intensive, limiting run times.</li>
+                        <li class="slide-in-right" data-delay="200"><strong>2. Low-Light Underbelly Scans:</strong>
+                            Bridge undersides are in deep shadow, requiring active LED flashes.</li>
+                        <li class="slide-in-right" data-delay="300"><strong>3. Concrete Surface Textures:</strong>
+                            Variations (rough concrete, steel, paint) require model calibration.</li>
+                        <li class="slide-in-right" data-delay="400"><strong>4. Autonomous Pathing:</strong> Prototype
+                            currently operates via guided path overlays; full lidar navigation is pending.</li>
+                    </ul>
+                </div>
+
+                <!-- Column 2: Roadmap short/mid term -->
+                <div class="border-2 border-on-surface p-6 bg-surface slide-in-right" data-delay="150">
+                    <h4 class="font-display text-2xl border-b border-on-surface pb-2 mb-4 text-on-surface">Roadmap v2.0
+                    </h4>
+                    <ul class="space-y-4 font-body text-xs text-on-surface-variant">
+                        <li class="slide-in-right" data-delay="250"><strong>LED Ring Attachment:</strong> High-density
+                            lighting module to illuminate bridge underside cavities.</li>
+                        <li class="slide-in-right" data-delay="350"><strong>Monsoon Waterproofing:</strong> Sealed
+                            electronic housing to protect ESP32 and wiring.</li>
+                        <li class="slide-in-right" data-delay="450"><strong>LiDAR Obstacle Detection:</strong>
+                            Multi-sensor navigation array for automated pillar edge detection.</li>
+                        <li class="slide-in-right" data-delay="550"><strong>Android Companion App:</strong> Live
+                            telemetry status stream and alerts for field engineers.</li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Long term vision -->
+                <div class="border-2 border-on-surface p-6 bg-surface slide-in-right" data-delay="300">
+                    <h4 class="font-display text-2xl border-b border-on-surface pb-2 mb-4 text-secondary">Long-term
+                        vision</h4>
+                    <ul class="space-y-4 font-body text-xs text-on-surface-variant">
+                        <li class="slide-in-right" data-delay="400"><strong>Coordinated Robot Swarms:</strong> Deploying
+                            groups of 3-4 robots to scan large bridges in parallel.</li>
+                        <li class="slide-in-right" data-delay="500"><strong>Digital Twin Integration:</strong> Syncing
+                            scanned coordinates to build real-time 3D model twins.</li>
+                        <li class="slide-in-right" data-delay="600"><strong>National Health Registry:</strong> Syncing
+                            local reports to a national infrastructure health database.</li>
+                        <li class="slide-in-right" data-delay="700"><strong>Solar Charging Dock:</strong> Permanent
+                            docks on bridges for regular scheduled inspections.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 11: TEAM & MENTORS -->
+        <section id="team"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">09</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">Team <span
+                        class="text-primary-container">Chandra Shekhar</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">CM SHRI SCHOOL // ROBOTICS BOOTCAMP TECH 4
+                    FUTURE 2026</p>
+            </div>
+
+            <!-- Team Members Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 max-w-5xl mx-auto mb-20">
+                <!-- Ritik -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-5 text-center hover:-translate-y-1 hover:shadow-[4px_4px_0_#ff5f00] transition-all group reveal">
+                    <img class="w-24 h-24 object-cover border-2 border-on-surface mx-auto grayscale group-hover:grayscale-0 transition-all"
+                        src="assets/RITIK RAJ.png" alt="Ritik Raj - Team Leader" />
+                    <h4 class="font-display text-xl mt-4">Ritik Raj</h4>
+                    <span
+                        class="font-mono text-[9px] border border-primary text-primary px-2.5 py-0.5 inline-block mt-1 font-bold">TEAM
+                        LEADER</span>
+                    <p class="font-body text-xs text-on-surface-variant mt-3 leading-relaxed">Project direction, system
+                        integration &amp; competition strategy.</p>
+                </div>
+                <!-- Bhavesh -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-5 text-center hover:-translate-y-1 hover:shadow-[4px_4px_0_#ff5f00] transition-all group reveal">
+                    <img class="w-24 h-24 object-cover border-2 border-on-surface mx-auto grayscale group-hover:grayscale-0 transition-all"
+                        src="assets/bhavesh.png" alt="Bhavesh Kaushik - Hardware Lead" />
+                    <h4 class="font-display text-xl mt-4">B. Kaushik</h4>
+                    <span
+                        class="font-mono text-[9px] border border-on-surface text-on-surface px-2.5 py-0.5 inline-block mt-1">HARDWARE
+                        LEAD</span>
+                    <p class="font-body text-xs text-on-surface-variant mt-3 leading-relaxed">Circuit design, component
+                        wiring, motor driver integration.</p>
+                </div>
+                <!-- Ansh -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-5 text-center hover:-translate-y-1 hover:shadow-[4px_4px_0_#ff5f00] transition-all group reveal">
+                    <img class="w-24 h-24 object-cover border-2 border-on-surface mx-auto grayscale group-hover:grayscale-0 transition-all"
+                        src="assets/ansh.png" alt="Ansh - CAD &amp; Docs Lead" />
+                    <h4 class="font-display text-xl mt-4">Ansh</h4>
+                    <span
+                        class="font-mono text-[9px] border border-on-surface text-on-surface px-2.5 py-0.5 inline-block mt-1">CAD
+                        &amp; DOCS</span>
+                    <p class="font-body text-xs text-on-surface-variant mt-3 leading-relaxed">3D models, chassis design,
+                        technical reports &amp; diagrams.</p>
+                </div>
+                <!-- Mayank -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-5 text-center hover:-translate-y-1 hover:shadow-[4px_4px_0_#ff5f00] transition-all group reveal">
+                    <img class="w-24 h-24 object-cover border-2 border-on-surface mx-auto grayscale group-hover:grayscale-0 transition-all"
+                        src="assets/mayank.png" alt="Mayank - Hardware Member" />
+                    <h4 class="font-display text-xl mt-4">Mayank</h4>
+                    <span
+                        class="font-mono text-[9px] border border-on-surface text-on-surface px-2.5 py-0.5 inline-block mt-1">HARDWARE</span>
+                    <p class="font-body text-xs text-on-surface-variant mt-3 leading-relaxed">Mechanical assembly,
+                        chassis fabrication, component testing.</p>
+                </div>
+                <!-- Rajesh -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-5 text-center hover:-translate-y-1 hover:shadow-[4px_4px_0_#ff5f00] transition-all group reveal">
+                    <img class="w-24 h-24 object-cover border-2 border-on-surface mx-auto grayscale group-hover:grayscale-0 transition-all"
+                        src="assets/rajesh.png" alt="Rajesh - Software Member" />
+                    <h4 class="font-display text-xl mt-4">Rajesh</h4>
+                    <span
+                        class="font-mono text-[9px] border border-on-surface text-on-surface px-2.5 py-0.5 inline-block mt-1">SW
+                        · RESEARCH</span>
+                    <p class="font-body text-xs text-on-surface-variant mt-3 leading-relaxed">Firmware coding, AI
+                        integration, sensor testing &amp; research.</p>
+                </div>
+            </div>
+
+            <!-- Mentors Grid -->
+            <div class="max-w-3xl mx-auto border-t border-dashed border-on-surface pt-12">
+                <div class="font-mono text-xs text-center text-on-surface-variant mb-8 font-bold">MENTORS // GUIDANCE
+                    SYSTEM</div>
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- Om -->
+                    <div
+                        class="flex gap-4 p-6 border-2 border-on-surface bg-inverse-surface shadow-[4px_4px_0_#191c1d] max-w-lg mx-auto group">
+                        <img class="w-20 h-20 object-cover border-2 border-on-surface bg-surface-variant grayscale group-hover:grayscale-0 transition-all flex-shrink-0"
+                            src="assets/om mahadeshwar.png" alt="Om Mahadeshwar - Primary Mentor" />
+                        <div>
+                            <h4 class="font-display text-2xl text-surface">Om Mahadeshwar</h4>
+                            <span class="font-mono text-[9px] text-primary-fixed block font-bold mt-1">PRIMARY
+                                MENTOR</span>
+                            <p class="font-body text-xs text-secondary-fixed mt-3 italic leading-relaxed">
+                                "The Bridge Monitoring System represents the kind of engineering thinking we hope to
+                                inspire — real problems, real solutions, real cost constraints."
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Devendra -->
+                    <div
+                        class="flex gap-4 p-6 border-2 border-on-surface bg-inverse-surface shadow-[4px_4px_0_#191c1d] max-w-lg mx-auto group">
+                        <img class="w-20 h-20 object-cover border-2 border-on-surface bg-surface-variant grayscale group-hover:grayscale-0 transition-all flex-shrink-0"
+                            src="assets/devendra pawar.jpeg" alt="Devendra Pawar - Helping Mentor" />
+                        <div>
+                            <h4 class="font-display text-2xl text-surface">Devendra Pawar</h4>
+                            <span class="font-mono text-[9px] text-primary-fixed block font-bold mt-1">HELPING MENTOR
+                                (ELECTRICALS)</span>
+                            <p class="font-body text-xs text-secondary-fixed mt-3 italic leading-relaxed">
+                                "Electrical systems are the nervous system of any robot — master the current, and you
+                                master the machine."
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 12: ENGINEERING JOURNAL -->
+        <section id="journal"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface-container-low border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">10</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">Engineering <span
+                        class="text-primary-container">journal</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">FIELD NOTES &amp; BUILD LOG // TEAM
+                    CHANDRASHEKHAR</p>
+            </div>
+
+            <!-- KINETIC FRAME -->
+            <div class="kinetic-frame mx-auto max-w-6xl" id="frameContainer">
+                <div class="border-texture"></div>
+                <div class="corner corner-tl"></div>
+                <div class="corner corner-tr"></div>
+                <div class="corner corner-bl"></div>
+                <div class="corner corner-br"></div>
+                <div class="sticker top-4 left-4 border-l-4 border-primary-container">
+                    FRAME_ID: V-BMS_01
+                </div>
+                <div class="sticker top-4 right-4 sticker-orange">
+                    STATUS: READY
+                </div>
+                <div class="sticker bottom-12 right-4 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[12px]">precision_manufacturing</span>
+                    CALIBRATION_LOCK: ACTIVE
+                </div>
+                <div class="sticker bottom-4 left-4" style="background:#0056fd;color:#fff;">
+                    ENGINEERING_REVISION: 4.02.A
+                </div>
+                <div class="crosshair" style="top:-15px;left:-15px;"></div>
+                <div class="crosshair" style="top:-15px;right:-15px;"></div>
+                <div class="crosshair" style="bottom:-15px;left:-15px;"></div>
+                <div class="crosshair" style="bottom:-15px;right:-15px;"></div>
+                <div class="absolute inset-0 overflow-x-auto overflow-y-hidden" id="journalScroll"
+                    style="top:60px;bottom:60px;left:40px;right:40px;">
+                    <div class="flex flex-row gap-4 h-full items-center" style="width:max-content;">
+                        <img src="assets/journal/page-01.jpg" alt="Journal page 1" class="h-full w-auto" />
+                        <img src="assets/journal/page-02.jpg" alt="Journal page 2" class="h-full w-auto" />
+                        <img src="assets/journal/page-03.jpg" alt="Journal page 3" class="h-full w-auto" />
+                        <img src="assets/journal/page-04.jpg" alt="Journal page 4" class="h-full w-auto" />
+                        <img src="assets/journal/page-05.jpg" alt="Journal page 5" class="h-full w-auto" />
+                        <img src="assets/journal/page-06.jpg" alt="Journal page 6" class="h-full w-auto" />
+                        <img src="assets/journal/page-07.jpg" alt="Journal page 7" class="h-full w-auto" />
+                        <img src="assets/journal/page-08.jpg" alt="Journal page 8" class="h-full w-auto" />
+                        <img src="assets/journal/page-09.jpg" alt="Journal page 9" class="h-full w-auto" />
+                        <img src="assets/journal/page-10.jpg" alt="Journal page 10" class="h-full w-auto" />
+                        <img src="assets/journal/page-11.jpg" alt="Journal page 11" class="h-full w-auto" />
+                        <img src="assets/journal/page-12.jpg" alt="Journal page 12" class="h-full w-auto" />
+                        <img src="assets/journal/page-13.jpg" alt="Journal page 13" class="h-full w-auto" />
+                        <img src="assets/journal/page-14.jpg" alt="Journal page 14" class="h-full w-auto" />
+                        <img src="assets/journal/page-15.jpg" alt="Journal page 15" class="h-full w-auto" />
+                        <img src="assets/journal/page-16.jpg" alt="Journal page 16" class="h-full w-auto" />
+                        <img src="assets/journal/page-17.jpg" alt="Journal page 17" class="h-full w-auto" />
+                        <img src="assets/journal/page-18.jpg" alt="Journal page 18" class="h-full w-auto" />
+                        <img src="assets/journal/page-19.jpg" alt="Journal page 19" class="h-full w-auto" />
+                        <img src="assets/journal/page-20.jpg" alt="Journal page 20" class="h-full w-auto" />
+                        <img src="assets/journal/page-21.jpg" alt="Journal page 21" class="h-full w-auto" />
+                        <img src="assets/journal/page-22.jpg" alt="Journal page 22" class="h-full w-auto" />
+                        <img src="assets/journal/page-23.jpg" alt="Journal page 23" class="h-full w-auto" />
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                const js = document.getElementById('journalScroll');
+                if (js) {
+                    let active = 0, pos = 0;
+                    js.addEventListener('mouseenter', () => { active = 1; });
+                    js.addEventListener('mouseleave', () => { active = 0; pos = 0; });
+                    function autoScroll() {
+                        if (active) {
+                            pos += 1.2;
+                            if (pos >= js.scrollWidth - js.clientWidth) { pos = 0; }
+                            js.scrollLeft = pos;
+                        }
+                        requestAnimationFrame(autoScroll);
+                    }
+                    autoScroll();
+                }
+            </script>
+
+        </section>
+
+        <!-- SECTION 13: RESOURCES & DOWNLOADS -->
+        <section id="resources"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">11</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">Resources &amp; <span
+                        class="text-secondary">downloads</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">OPEN SOURCE CAD, FIRMWARE &amp; AI MODELS</p>
+            </div>
+
+            <!-- Download cards grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-6">
+                <!-- Card 1 -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-6 flex flex-col justify-between h-[240px] shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 transition-transform reveal">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="font-mono text-[10px] text-primary font-bold">CAD STEP IGES</span>
+                            <span class="material-symbols-outlined text-primary text-3xl">architecture</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">CAD files</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">3D assembly files — robot
+                            chassis, mounts, structural plates.</p>
+                    </div>
+                    <a href="https://drive.google.com/file/d/1V-RHlYiHG53UgMPifXKUIC_dhRVZJwt-/view?usp=drive_link" target="_blank"
+                        class="btn-brutal bg-surface text-on-surface text-center font-mono text-[10px] py-2 uppercase tracking-wider hover:bg-primary-container hover:text-surface transition-colors">Download
+                        STEP package</a>
+                </div>
+
+                <!-- Card 2 -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-6 flex flex-col justify-between h-[240px] shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 transition-transform reveal">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="font-mono text-[10px] text-on-surface font-bold">.PT WEIGHTS</span>
+                            <span class="material-symbols-outlined text-on-surface text-3xl">psychology</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">AI weights</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">YOLOv8m-seg trained
+                            weights. Dataset info and configs included.</p>
+                    </div>
+                    <a href="https://drive.google.com/file/d/1V-RHlYiHG53UgMPifXKUIC_dhRVZJwt-/view?usp=drive_link" target="_blank"
+                        class="btn-brutal bg-surface text-on-surface text-center font-mono text-[10px] py-2 uppercase tracking-wider hover:bg-primary-container hover:text-surface transition-colors">Download
+                        model weights</a>
+                </div>
+
+                <!-- Card 3 -->
+                <div
+                    class="bg-surface border-2 border-on-surface p-6 flex flex-col justify-between h-[240px] shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 transition-transform reveal">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="font-mono text-[10px] text-secondary font-bold">YOUTUBE VIDEO</span>
+                            <span class="material-symbols-outlined text-secondary text-3xl">videocam</span>
+                        </div>
+                        <h4 class="font-display text-2xl mb-2">Demo video</h4>
+                        <p class="font-body text-xs text-on-surface-variant leading-relaxed">Full traversal
+                            demonstration of BMS v1.0 climbing concrete deck walls.</p>
+                    </div>
+                    <a href="https://youtu.be/LkKI6S3vVho" target="_blank"
+                        class="btn-brutal bg-surface text-on-surface text-center font-mono text-[10px] py-2 uppercase tracking-wider hover:bg-primary-container hover:text-surface transition-colors">Watch
+                        traversal demo</a>
+                </div>
+            </div>
+
+            <!-- GitHub Card -->
+            <div
+                class="max-w-5xl mx-auto bg-inverse-surface border-2 border-on-surface p-8 shadow-[8px_8px_0_#a63b00] flex flex-col md:flex-row justify-between items-center gap-6 reveal">
+                <div class="space-y-2">
+                    <div class="flex items-center gap-3 text-surface">
+                        <svg class="fill-current w-8 h-8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+                        </svg>
+                        <h4 class="font-display text-3xl">Team Chandrashekhar / BMS</h4>
+                    </div>
+                    <div class="font-mono text-xs text-primary-fixed">MIT LICENSE // OPEN SOURCE</div>
+                    <p class="font-body text-sm text-secondary-fixed max-w-xl">All code repositories, CAD drawings,
+                        trained AI weights, and documentation in one single master repository.</p>
+                </div>
+                <a href="https://github.com/TeamChandrashekhar/BMS" target="_blank"
+                    class="btn-brutal bg-primary-container text-on-primary text-center font-mono text-xs px-8 py-3.5 uppercase font-bold hover:bg-primary transition-colors">View
+                    repository</a>
+            </div>
+        </section>
+
+        <!-- SECTION 13.5: MAGNETIC DOCKING BAY -->
+        <section id="docking"
+            class="relative px-margin-mobile md:px-margin-desktop py-32 bg-surface-container-low border-b-2 border-on-surface flex flex-col items-center justify-center min-h-[90vh]">
+            <div class="section-watermark text-on-surface/[0.03]">11.5</div>
+            <div class="mb-12 text-center relative z-10">
+                <h2 class="font-display text-5xl md:text-7xl">Magnetic <span
+                        class="text-primary-container">Docking</span> Bay</h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">SECURE RETRIEVAL &amp; SHOWCASE PROTOCOL</p>
+            </div>
+
+            <!-- The Docking Frame -->
+            <div id="magnetic-frame"
+                class="relative w-full max-w-2xl h-[400px] border-4 border-dashed border-primary-container/40 bg-surface flex items-center justify-center transition-all duration-500 z-10 mb-8 cursor-crosshair group">
+                <div
+                    class="absolute inset-0 bg-[linear-gradient(rgba(255,95,0,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,95,0,0.05)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none">
+                </div>
+                <div
+                    class="absolute inset-0 bg-primary-container/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                </div>
+                <span
+                    class="font-mono text-xs text-primary-container font-bold tracking-widest bg-surface px-4 py-1 border border-primary-container absolute top-4 left-4">TARGET_ZONE</span>
+                <!-- Corner brackets -->
+                <div class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-primary-container"></div>
+                <div class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-primary-container"></div>
+                <div class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-primary-container"></div>
+                <div class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-primary-container"></div>
+
+                <p id="dock-status-text"
+                    class="font-display text-2xl text-on-surface-variant z-10 select-none opacity-50">ROBOT NOT IN
+                    PROXIMITY</p>
+                <!-- This frame acts as the positional target for docking -->
+            </div>
+
+            <!-- Docking Controls -->
+            <div class="flex gap-4 relative z-10">
+                <button id="btn-attract"
+                    class="btn-brutal bg-primary-container text-on-primary font-mono text-sm px-8 py-4 uppercase border-2 border-on-surface shadow-[4px_4px_0_#a63b00] hover:-translate-y-1 hover:shadow-[6px_6px_0_#a63b00] transition-all opacity-50 cursor-not-allowed flex items-center gap-2"
+                    disabled>
+                    <span class="material-symbols-outlined">magnet</span> ENGAGE MAGNETIC LOCK
+                </button>
+                <button id="btn-release"
+                    class="btn-brutal bg-surface text-on-surface font-mono text-sm px-8 py-4 uppercase border-2 border-on-surface shadow-[4px_4px_0_#191c1d] hover:-translate-y-1 hover:shadow-[6px_6px_0_#191c1d] transition-all hidden flex items-center gap-2">
+                    <span class="material-symbols-outlined">eject</span> RELEASE LOCK
+                </button>
+            </div>
+
+            <p class="font-mono text-[10px] text-secondary-fixed-dim mt-8 text-center max-w-lg z-10">
+                Scroll to bring the robot into the vicinity of the docking bay. Once in proximity, the magnetic lock can
+                be engaged. Clicking inside the frame or on the docked robot activates the immersive 3D Showcase.
+            </p>
+        </section>
+
+        <!-- SECTION 14: FAQ ACCORDION -->
+        <section id="faq"
+            class="relative px-margin-mobile md:px-margin-desktop py-24 bg-surface border-b-2 border-on-surface">
+            <div class="section-watermark text-on-surface/[0.03]">12</div>
+
+            <div class="mb-16 text-center">
+                <h2 class="font-display text-5xl md:text-7xl">FAQ &nbsp;<span
+                        class="text-primary-container">records</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant mt-2">SYSTEM DOCUMENTATION // FIELD OPERATIONS</p>
+            </div>
+
+            <!-- FAQ Container -->
+            <div class="max-w-3xl mx-auto border-2 border-on-surface shadow-[8px_8px_0_#191c1d]">
+                <!-- Q1 -->
+                <div class="faq-item border-b-2 border-on-surface">
+                    <div class="faq-question bg-surface hover:bg-surface-container-low p-6 flex justify-between items-center cursor-pointer select-none"
+                        onclick="toggleFaq(this)">
+                        <span class="font-display text-xl md:text-2xl">What does the Bridge Monitoring System do?</span>
+                        <span class="faq-arrow material-symbols-outlined transition-transform">expand_more</span>
+                    </div>
+                    <div
+                        class="faq-answer max-h-0 overflow-hidden bg-surface-container-low border-t border-on-surface transition-all duration-300">
+                        <p class="p-6 font-body text-sm text-on-surface-variant leading-relaxed">
+                            BMS is an autonomous robotic platform that climbs bridge concrete facades using
+                            reverse-thrust adhesion. It streams live camera footage processed locally by a custom
+                            Sharingan AI model to segment surface cracks, measure real-world millimeter dimensions, and
+                            classify severity. Critical anomalies trigger wireless GPRS/Wi-Fi warnings to operators.
+                        </p>
+                    </div>
+                </div>
+                <!-- Q2 -->
+                <div class="faq-item border-b-2 border-on-surface">
+                    <div class="faq-question bg-surface hover:bg-surface-container-low p-6 flex justify-between items-center cursor-pointer select-none"
+                        onclick="toggleFaq(this)">
+                        <span class="font-display text-xl md:text-2xl">How does the robot stick to surfaces without
+                            magnets?</span>
+                        <span class="faq-arrow material-symbols-outlined transition-transform">expand_more</span>
+                    </div>
+                    <div
+                        class="faq-answer max-h-0 overflow-hidden bg-surface-container-low border-t border-on-surface transition-all duration-300">
+                        <p class="p-6 font-body text-sm text-on-surface-variant leading-relaxed">
+                            The robot uses an aerodynamic reverse thrust mechanism. An onboard 2200KV brushless motor
+                            spins a high-pitch 3-blade propeller to generate a perpendicular downward force. This holds
+                            the high-grip silicon rubber tires against the surface. It is material-agnostic, working on
+                            concrete, masonry, and steel alike.
+                        </p>
+                    </div>
+                </div>
+                <!-- Q3 -->
+                <div class="faq-item border-b-2 border-on-surface">
+                    <div class="faq-question bg-surface hover:bg-surface-container-low p-6 flex justify-between items-center cursor-pointer select-none"
+                        onclick="toggleFaq(this)">
+                        <span class="font-display text-xl md:text-2xl">How accurate is the AI crack detection?</span>
+                        <span class="faq-arrow material-symbols-outlined transition-transform">expand_more</span>
+                    </div>
+                    <div
+                        class="faq-answer max-h-0 overflow-hidden bg-surface-container-low border-t border-on-surface transition-all duration-300">
+                        <p class="p-6 font-body text-sm text-on-surface-variant leading-relaxed">
+                            The custom YOLOv8m-seg segmentation model achieves 80% accuracy. The Sharingan AI pipeline
+                            downsamples images to filter out surface noise and texture, generating binary mask arrays of
+                            cracks to measure actual width and length, sort them by severity, and prevent false alerts
+                            caused by shadows.
+                        </p>
+                    </div>
+                </div>
+                <!-- Q4 -->
+                <div class="faq-item border-b-2 border-on-surface">
+                    <div class="faq-question bg-surface hover:bg-surface-container-low p-6 flex justify-between items-center cursor-pointer select-none"
+                        onclick="toggleFaq(this)">
+                        <span class="font-display text-xl md:text-2xl">WHAT IS THE Total build cost?</span>
+                        <span class="faq-arrow material-symbols-outlined transition-transform">expand_more</span>
+                    </div>
+                    <div
+                        class="faq-answer max-h-0 overflow-hidden bg-surface-container-low border-t border-on-surface transition-all duration-300">
+                        <p class="p-6 font-body text-sm text-on-surface-variant leading-relaxed">
+                            The complete Bridge Monitoring System was built during the bootcamp for exactly ₹15,000.
+                            This covers all electronics (dual ESP32, camera), actuators (BLDC motor, N20 locomotion
+                            array, ESC), chassis fabrication (3D filament + aluminum frame), and hardware, making it
+                            over 95% cheaper than commercial equivalents.
+                        </p>
+                    </div>
+                </div>
+                <!-- Q5 -->
+                <div class="faq-item border-b-2 border-on-surface">
+                    <div class="faq-question bg-surface hover:bg-surface-container-low p-6 flex justify-between items-center cursor-pointer select-none"
+                        onclick="toggleFaq(this)">
+                        <span class="font-display text-xl md:text-2xl">Is the project open source?</span>
+                        <span class="faq-arrow material-symbols-outlined transition-transform">expand_more</span>
+                    </div>
+                    <div
+                        class="faq-answer max-h-0 overflow-hidden bg-surface-container-low border-t border-on-surface transition-all duration-300">
+                        <p class="p-6 font-body text-sm text-on-surface-variant leading-relaxed">
+                            Yes. All source code, 3D CAD step assemblies, STL print files, and YOLOv8m-seg models are
+                            released under the open-source MIT License. Anyone (universities, research labs, public
+                            works departments) can copy, modify, and deploy the system freely.
+                        </p>
+                    </div>
+                </div>
+                <!-- Q6 -->
+                <div class="faq-item border-b-2 border-on-surface">
+                    <div class="faq-question bg-surface hover:bg-surface-container-low p-6 flex justify-between items-center cursor-pointer select-none"
+                        onclick="toggleFaq(this)">
+                        <span class="font-display text-xl md:text-2xl">How is inspection data delivered to the
+                            operator?</span>
+                        <span class="faq-arrow material-symbols-outlined transition-transform">expand_more</span>
+                    </div>
+                    <div
+                        class="faq-answer max-h-0 overflow-hidden bg-surface-container-low border-t border-on-surface transition-all duration-300">
+                        <p class="p-6 font-body text-sm text-on-surface-variant leading-relaxed">
+                            Data is transmitted wirelessly using dual ESP32 units with sub-20ms latency. The robot
+                            streams telemetry and segmented crack dimensions to the operator receiver, which triggers an
+                            immediate warning screen and buzzer for critical severity detections. All telemetry logs are
+                            compiled into structured reports.
+                        </p>
+                    </div>
+                </div>
+                <!-- Q7 -->
+                <div class="faq-item">
+                    <div class="faq-question bg-surface hover:bg-surface-container-low p-6 flex justify-between items-center cursor-pointer select-none"
+                        onclick="toggleFaq(this)">
+                        <span class="font-display text-xl md:text-2xl">Can it traverse any bridge type?</span>
+                        <span class="faq-arrow material-symbols-outlined transition-transform">expand_more</span>
+                    </div>
+                    <div
+                        class="faq-answer max-h-0 overflow-hidden bg-surface-container-low border-t border-on-surface transition-all duration-300">
+                        <p class="p-6 font-body text-sm text-on-surface-variant leading-relaxed">
+                            Yes, the propeller-driven reverse-thrust mechanism is material-agnostic. It works on
+                            concrete decks, masonry arches, and steel trusses, climbing vertical columns and undersides
+                            as long as the surface provides friction for the silicone rubber tires.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 15: CONTACT / DEPLOYMENT CONSOLE -->
+        <section id="contact" class="relative px-margin-mobile md:px-margin-desktop py-32 bg-on-surface text-surface">
+            <!-- Grid overlay for technical vibe -->
+            <div
+                class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none">
+            </div>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center max-w-5xl mx-auto">
+                <div>
+                    <span class="font-mono text-xs text-primary-container tracking-widest block mb-4">DEPLOYMENT CONSOLE
+                        // CONTACT INTERFACE</span>
+                    <h2 class="font-display text-6xl leading-none text-surface mb-6">Ready to protect your bridges?</h2>
+                    <p class="font-body text-base text-secondary-fixed max-w-md leading-relaxed mb-8">
+                        The Bridge Monitoring System is open source, affordable, and built for real-world scaling.
+                        Partner with us for research, licensing, or pilot field testing.
+                    </p>
+                    <a href="mailto:ritikra3333s@gmail.com"
+                        class="font-mono text-lg text-primary-container hover:text-surface border-b-2 border-primary-container transition-all pb-1">ritikra3333s@gmail.com</a>
+
+                    <div class="flex gap-4 mt-12">
+                        <a href="mailto:ritikra3333s@gmail.com"
+                            class="btn-brutal bg-primary-container text-on-primary font-mono text-xs px-6 py-3 border-2 border-on-surface shadow-[4px_4px_0_var(--surface)]">REQUEST
+                            PILOT DEMO</a>
+                        <span
+                            class="bg-inverse-surface border border-outline text-secondary-fixed font-mono text-xs px-6 py-3 select-none cursor-not-allowed">VIEW
+                            ON GITHUB</span>
+                    </div>
+                </div>
+
+                <!-- Form container -->
+                <div class="border-2 border-surface/20 bg-surface/[0.04] p-8 md:p-10 relative">
+                    <div class="absolute -top-1 -left-1 w-3 h-3 border-t-2 border-l-2 border-primary-container"></div>
+                    <form id="contact-form" onsubmit="submitForm(event)" class="space-y-6">
+                        <div class="space-y-2">
+                            <label class="font-mono text-[10px] text-secondary-fixed block uppercase">FULL NAME</label>
+                            <input
+                                class="w-full bg-white text-black border-2 border-on-surface hover:border-primary focus:border-primary p-4 font-mono text-sm outline-none transition-colors"
+                                id="f-name" required placeholder="e.g. Ritik Raj" type="text" />
+                        </div>
+                        <div class="space-y-2">
+                            <label class="font-mono text-[10px] text-secondary-fixed block uppercase">EMAIL
+                                ADDRESS</label>
+                            <input
+                                class="w-full bg-white text-black border-2 border-on-surface hover:border-primary focus:border-primary p-4 font-mono text-sm outline-none transition-colors"
+                                id="f-email" required placeholder="e.g. ritikra3333s@gmail.com" type="email" />
+                        </div>
+                        <div class="space-y-2">
+                            <label
+                                class="font-mono text-[10px] text-secondary-fixed block uppercase">ORGANIZATION</label>
+                            <input
+                                class="w-full bg-white text-black border-2 border-on-surface hover:border-primary focus:border-primary p-4 font-mono text-sm outline-none transition-colors"
+                                id="f-org" placeholder="School / Company / Institution" type="text" />
+                        </div>
+                        <div class="space-y-2">
+                            <label class="font-mono text-[10px] text-secondary-fixed block uppercase">INQUIRY
+                                TYPE</label>
+                            <select
+                                class="w-full bg-white text-black border-2 border-on-surface hover:border-primary focus:border-primary p-4 font-mono text-sm outline-none transition-colors"
+                                id="f-type">
+                                <option>GENERAL INQUIRY</option>
+                                <option>COLLABORATION</option>
+                                <option>DEMO REQUEST</option>
+                                <option>RESEARCH</option>
+                                <option>MEDIA</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="font-mono text-[10px] text-secondary-fixed block uppercase">MESSAGE</label>
+                            <textarea
+                                class="w-full bg-white text-black border-2 border-on-surface hover:border-primary focus:border-primary p-4 font-mono text-sm outline-none transition-colors"
+                                id="f-msg" rows="4" placeholder="DESCRIBE THE SCOPE OF INQUIRY..."></textarea>
+                        </div>
+                        <button type="submit"
+                            class="w-full py-4 bg-primary-container text-on-primary font-mono text-xs font-bold tracking-widest border-2 border-on-surface hover:bg-primary transition-all">TRANSMIT
+                            DATA PACKAGE →</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Bottom info strip -->
+            <div
+                class="max-w-5xl mx-auto border-t-2 border-surface/10 mt-20 pt-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left font-mono text-[10px] text-secondary-fixed">
+                <div>CM SHRI SCHOOL<br />Robotics Bootcamp Tech 4 Future 2026</div>
+                <div class="md:text-center">MIT LICENSE<br />Open source framework — build, deploy freely</div>
+                <div class="md:text-right">ritikra3333s@gmail.com<br />Team Chandra Shekhar</div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SECTION 16: FOOTER -->
+    <footer
+        class="bg-on-surface border-t-4 border-primary py-12 px-margin-mobile md:px-margin-desktop relative overflow-hidden z-20">
+        <!-- Giant background watermark -->
+        <div id="footer-parallax"
+            class="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none select-none z-0">
+            <span id="footer-volt-text" class="font-display text-[20vw] leading-none text-surface">BMS</span>
+        </div>
+
+        <div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-center md:text-left">
+                <span class="font-display text-4xl text-surface block leading-none">Team Chandrashekhar</span>
+                <span class="font-mono text-[10px] text-secondary-fixed block mt-2">CM SHRI SCHOOL // BMS PROJECT //
+                    2026</span>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-6 font-mono text-[10px] text-secondary-fixed">
+                <a class="hover:text-primary-fixed transition-colors" href="#">PRIVACY PROTOCOL</a>
+                <a class="hover:text-primary-fixed transition-colors" href="#">SERVICE TERMS</a>
+                <a class="hover:text-primary-fixed transition-colors" href="#">API DOCUMENTATION</a>
+                <a class="hover:text-primary-fixed transition-colors" href="#">HARDWARE SPECS</a>
+            </div>
+
+            <div class="font-mono text-[10px] text-secondary-fixed text-center md:text-right">
+                Â©2026 TEAM CHANDRASHEKHAR // MIT LICENSE // KINETIC ENG DIVISION
+            </div>
+        </div>
+    </footer>
+
+    <!-- Showcase Backdrop (behind the canvas) -->
+    <div id="showcase-backdrop"
+        class="fixed inset-0 z-[9990] bg-surface/95 backdrop-blur-xl hidden transition-opacity duration-500 opacity-0">
+    </div>
+
+    <!-- Showcase Modal (above the canvas) -->
+    <div id="showcase-modal"
+        class="fixed inset-0 z-[10000] hidden flex-col pointer-events-none transition-opacity duration-500 opacity-0">
+        <!-- Close Button -->
+        <button id="btn-close-showcase"
+            class="absolute top-6 right-6 text-on-surface hover:text-primary-container z-50 pointer-events-auto">
+            <span class="material-symbols-outlined text-4xl">close</span>
+        </button>
+
+        <!-- Showcase Header -->
+        <div class="absolute top-6 left-6 z-50 pointer-events-none">
+            <h2 class="font-display text-4xl text-on-surface">ROBOT <span class="text-primary-container">SHOWCASE</span>
+            </h2>
+            <p class="font-mono text-xs text-on-surface-variant">INTERACTIVE 3D COMPONENT VIEWER</p>
+        </div>
+
+        <!-- AR Button -->
+        <div class="absolute bottom-6 left-6 z-50 pointer-events-auto">
+            <button id="btn-ar-view"
+                class="btn-brutal bg-primary-container text-on-primary font-mono text-xs px-6 py-3 uppercase border-2 border-on-surface shadow-[4px_4px_0_#a63b00] hover:-translate-y-1 hover:shadow-[6px_6px_0_#a63b00] transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined text-sm">view_in_ar</span> View in your Room (AR)
+            </button>
+        </div>
+
+        <!-- Instructions -->
+        <div class="absolute bottom-6 right-6 z-50 pointer-events-none text-right">
+            <p class="font-mono text-xs text-on-surface-variant">DRAG TO ROTATE // SCROLL TO ZOOM</p>
+        </div>
+    </div>
+
+    <!-- AR View Modal -->
+    <div id="ar-modal"
+        class="fixed inset-0 z-[10000] hidden flex-col items-center justify-center p-4 bg-surface/95 backdrop-blur-xl transition-opacity duration-500 opacity-0 pointer-events-auto">
+        <!-- Close Button -->
+        <button id="btn-close-ar"
+            class="absolute top-6 right-6 text-on-surface hover:text-primary z-50">
+            <span class="material-symbols-outlined text-4xl">close</span>
+        </button>
+
+        <!-- Modal Content Box -->
+        <div class="w-full max-w-4xl bg-surface border-2 border-on-surface p-6 md:p-8 shadow-[8px_8px_0_#191c1d] flex flex-col gap-6 relative">
+            <div class="border-b-2 border-on-surface pb-4">
+                <h2 class="font-display text-3xl text-on-surface">AR SURFACE <span class="text-primary-container">PROJECTION</span></h2>
+                <p class="font-mono text-xs text-on-surface-variant">AUGMENTED REALITY SYSTEM // UNIT-01</p>
+            </div>
+
+            <!-- Model Viewer Container -->
+            <div class="w-full h-[400px] md:h-[500px] border-2 border-on-surface bg-surface-container-low relative">
+                <model-viewer id="ar-viewer" src="assets/robo wirefram.glb" ar ar-modes="webxr scene-viewer quick-look" camera-controls touch-action="pan-y" alt="A 3D model of the Bridge Monitoring System Robot" class="w-full h-full" style="--poster-color: transparent; width: 100%; height: 100%;">
+                    <button slot="ar-button" id="custom-ar-button" class="absolute bottom-6 left-1/2 -translate-x-1/2 btn-brutal bg-primary-container text-on-primary font-mono text-xs px-6 py-3 uppercase border-2 border-on-surface shadow-[4px_4px_0_#a63b00] hover:-translate-y-1 hover:shadow-[6px_6px_0_#a63b00] transition-all flex items-center gap-2">
+                        <span class="material-symbols-outlined text-sm">view_in_ar</span> Project in your room (AR)
+                    </button>
+                </model-viewer>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <p class="font-mono text-[10px] text-on-surface-variant max-w-md uppercase leading-relaxed">
+                    Instructions: If on mobile, tap the project button to place the robot in your room. If on desktop, click the button to scan the generated QR code with your camera.
+                </p>
+                <div class="font-mono text-[10px] bg-on-surface text-surface px-3 py-1 uppercase tracking-widest font-bold">
+                    SYSTEM STATUS: AR READY
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GSAP for animations (as per spec) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="main.js"></script>
+
+    <!-- 3D Robot Underlay: scroll-driven background -->
+    <script src="robot-underlay.js"></script>
+</body>
+
+</html>
