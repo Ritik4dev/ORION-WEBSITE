@@ -1,0 +1,9 @@
+{
+  "name": "orion-website",
+  "version": "1.0.0",
+  "description": "Static Website",
+  "main": "index.html",
+  "scripts": {
+    "build": "echo 'No build step required'"
+  }
+}
